@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>초절정 매집차트 스코어링 &amp; 종목선정 앱</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Pretendard"', '"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            desk: {
+              bg: '#0a0f1c',
+              card: '#111827',
+              card2: '#162033',
+              border: '#24324a',
+              muted: '#8ea0b8',
+            },
+            kr: {
+              up: '#ef4444',
+              down: '#3b82f6',
+              gold: '#f59e0b',
+              ok: '#10b981',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
+    html, body {
+      background-color: #0a0f1c;
+      color: #f1f5f9;
+      font-family: 'Pretendard', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .tab-btn {
+      transition: all 0.18s ease;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+    }
+    .rule-card {
+      transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+    }
+    .rule-card:hover {
+      border-color: #3b4f73;
+    }
+    .rule-toggle:checked + label {
+      border-color: rgba(239, 68, 68, 0.75);
+      background-color: rgba(239, 68, 68, 0.11);
+    }
+    .rule-toggle.warn:checked + label {
+      border-color: rgba(59, 130, 246, 0.8);
+      background-color: rgba(59, 130, 246, 0.14);
+    }
+    .rule-toggle:checked + label .check-dot {
+      background-color: #ef4444;
+      border-color: #ef4444;
+    }
+    .rule-toggle.warn:checked + label .check-dot {
+      background-color: #3b82f6;
+      border-color: #3b82f6;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: #0a0f1c;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #2b3a55;
+      border-radius: 9999px;
+    }
+    .badge-S { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
+    .badge-A { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .badge-B { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .badge-C { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.45); }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-red-500/30 selection:text-white">
+  <!-- Header -->
+  <header class="sticky top-0 z-40 border-b border-desk-border bg-[#0a0f1c]/95 backdrop-blur-md">
+    <div class="mx-auto max-w-7xl px-3 sm:px-6 py-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="h-9 w-9 shrink-0 rounded-xl bg-gradient-to-br from-red-500 to-rose-700 flex items-center justify-center shadow-lg shadow-red-900/40">
+            <i data-lucide="candlestick-chart" class="w-5 h-5 text-white"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white truncate">초절정 매집차트 스코어링</h1>
+            <p class="text-[11px] sm:text-xs text-desk-muted truncate">@CJJ_mjchart 강의 10편 · 6대 법칙 압축 종목선정 툴</p>
+          </div>
+        </div>
+        <span class="hidden sm:inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-300 shrink-0">
+          <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>학습·분석 보조용
+        </span>
+      </div>
+
+      <!-- Single-line responsive tabs -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto scrollbar-thin pb-0.5 lg:pb-0" aria-label="주요 메뉴">
+        <button data-tab="screener" class="tab-btn active shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>종목 진단기</span>
+        </button>
+        <button data-tab="watchlist" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap">
+          <i data-lucide="layout-list" class="w-4 h-4"></i><span>관심종목 보드</span>
+          <span id="navWatchCount" class="ml-0.5 inline-flex items-center justify-center rounded-full bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-200">3</span>
+        </button>
+        <button data-tab="handbook" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap">
+          <i data-lucide="book-open" class="w-4 h-4"></i><span>법칙 백과</span>
+        </button>
+        <button data-tab="routine" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap">
+          <i data-lucide="calculator" class="w-4 h-4"></i><span>루틴·계산기</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-3 sm:px-6 py-5 sm:py-6">
+    <!-- TAB 1: SCREENER -->
+    <section id="tab-screener" class="space-y-5">
+      <!-- Top quick preset bar -->
+      <div class="rounded-2xl border border-desk-border bg-desk-card p-3.5 sm:p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-desk-muted mr-1">학습용 예시 불러오기:</span>
+          <button type="button" data-preset="p1" class="px-2.5 py-1.5 rounded-lg border border-desk-border bg-desk-card2 hover:border-red-500/60 text-xs font-medium text-slate-200 transition">복합 법칙 2+2 돌파형</button>
+          <button type="button" data-preset="p2" class="px-2.5 py-1.5 rounded-lg border border-desk-border bg-desk-card2 hover:border-amber-500/60 text-xs font-medium text-slate-200 transition">240일선 아일랜드 갭형</button>
+          <button type="button" data-preset="p3" class="px-2.5 py-1.5 rounded-lg border border-desk-border bg-desk-card2 hover:border-blue-500/60 text-xs font-medium text-slate-200 transition">중심선 미달·이탈 경고형</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnResetForm" class="px-3 py-1.5 rounded-lg border border-desk-border bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-300 inline-flex items-center gap-1.5">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>초기화
+          </button>
+          <button type="button" id="btnSaveStock" class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 shadow-lg shadow-red-900/30">
+            <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>관심종목 저장
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <!-- Left: Inputs & 6-Field Rules -->
+        <div class="xl:col-span-7 space-y-4">
+          <!-- Stock basic info + quantitative quick inputs -->
+          <div class="rounded-2xl border border-desk-border bg-desk-card p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-red-400"></i>기본 정보 &amp; 수치 입력
+              </h2>
+              <span class="text-[11px] text-desk-muted">입력 시 자동 판정·반영</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="lg:col-span-2">
+                <label class="block text-[11px] font-medium text-desk-muted mb-1">종목명 / 코드</label>
+                <input id="inpName" type="text" placeholder="예: 샘플종목A (000000)" class="w-full rounded-xl border border-desk-border bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-red-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-desk-muted mb-1">테마 / 섹터</label>
+                <input id="inpTheme" type="text" placeholder="예: 로봇 / 원전 / 반도체" class="w-full rounded-xl border border-desk-border bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-red-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-desk-muted mb-1">유통비율 (%)</label>
+                <input id="inpFloat" type="number" min="0" max="100" step="0.1" placeholder="예: 28" class="w-full rounded-xl border border-desk-border bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-red-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+              <div>
+                <label class="block text-[11px] font-medium text-desk-muted mb-1">전일 최대거래량 (만주)</label>
+                <input id="inpPrevVol" type="number" min="0" step="1" placeholder="500" class="w-full rounded-xl border border-desk-border bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-red-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-desk-muted mb-1">금일 거래량 (만주)</label>
+                <input id="inpCurVol" type="number" min="0" step="1" placeholder="320" class="w-full rounded-xl border border-desk-border bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-red-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-desk-muted mb-1">현재가/진입가 (원)</label>
+                <input id="inpPrice" type="number" min="0" step="10" placeholder="12500" class="w-full rounded-xl border border-desk-border bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-red-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-desk-muted mb-1">52주 신저가 (원)</label>
+                <input id="inpLow52" type="number" min="0" step="10" placeholder="8000" class="w-full rounded-xl border border-desk-border bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-red-500" />
+              </div>
+            </div>
+
+            <!-- Auto numeric readout strip -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
+              <div class="rounded-xl border border-desk-border bg-slate-950/80 p-3 flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-[11px] text-desk-muted">거래량 중심선 (50%)</p>
+                  <p id="outVolCenter" class="text-sm font-bold text-white">-</p>
+                </div>
+                <span id="outVolBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">미입력</span>
+              </div>
+              <div class="rounded-xl border border-desk-border bg-slate-950/80 p-3 flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-[11px] text-desk-muted">신저가 대비 상승률</p>
+                  <p id="outLowRatio" class="text-sm font-bold text-white">-</p>
+                </div>
+                <span id="outLowBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">참고</span>
+              </div>
+              <div class="rounded-xl border border-desk-border bg-slate-950/80 p-3 flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-[11px] text-desk-muted">바닥 2배 목표 참고가</p>
+                  <p id="outTarget2x" class="text-sm font-bold text-amber-300">-</p>
+                </div>
+                <i data-lucide="target" class="w-4 h-4 text-amber-400 shrink-0"></i>
+              </div>
+            </div>
+
+            <!-- Memo -->
+            <div>
+              <label class="block text-[11px] font-medium text-desk-muted mb-1">분석 메모 / 타점 계획</label>
+              <input id="inpMemo" type="text" placeholder="예: 10일선 지지 확인 후 분할매수, 이탈 시 즉시 정리" class="w-full rounded-xl border border-desk-border bg-slate-950 px-3 py-2 text-xs sm:text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-red-500" />
+            </div>
+          </div>
+
+          <!-- 6-Field Compressed Checklists (rendered dynamically by JS) -->
+          <div id="rulesContainer" class="space-y-4"></div>
+        </div>
+
+        <!-- Right: Live Score Dashboard (Sticky on desktop) -->
+        <div class="xl:col-span-5 xl:sticky xl:top-20 space-y-4">
+          <!-- Main Score Card -->
+          <div class="rounded-2xl border border-desk-border bg-gradient-to-b from-[#162033] to-[#101726] p-5 shadow-xl">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold text-desk-muted uppercase tracking-wider">종합 매집 적합도</p>
+                <div class="flex items-baseline gap-2 mt-1">
+                  <span id="outTotalScore" class="text-4xl sm:text-5xl font-extrabold text-white tracking-tight">0</span>
+                  <span class="text-sm font-semibold text-slate-400">/ 100점</span>
+                </div>
+              </div>
+              <span id="outGradeBadge" class="badge-C px-3.5 py-1.5 rounded-xl text-sm font-extrabold">C등급</span>
+            </div>
+
+            <div class="mt-3 h-2.5 w-full rounded-full bg-slate-900 overflow-hidden border border-slate-800">
+              <div id="outScoreBar" class="h-full rounded-full transition-all duration-300 bg-blue-500" style="width: 0%;"></div>
+            </div>
+
+            <div id="outVerdictBox" class="mt-4 rounded-xl border border-desk-border bg-slate-950/70 p-3.5">
+              <p id="outVerdictTitle" class="text-sm font-bold text-white">조건을 체크하거나 예시를 불러오세요</p>
+              <p id="outVerdictDesc" class="text-xs text-slate-300 mt-1 leading-relaxed">거래량은 캔들과 이평선에 선행합니다. 하단 거래량 법칙부터 먼저 선택하고 10일선·240일선 지지 여부를 확인하세요.</p>
+            </div>
+
+            <!-- 6-Field Score Breakdown Pills -->
+            <div id="fieldScoreGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-4"></div>
+
+            <!-- Warnings strip -->
+            <div id="outWarnings" class="mt-3 space-y-1.5 hidden"></div>
+          </div>
+
+          <!-- Radar Chart -->
+          <div class="rounded-2xl border border-desk-border bg-desk-card p-4">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+                <i data-lucide="radar" class="w-4 h-4 text-red-400"></i>6대 분야 밸런스 레이더
+              </h3>
+              <span class="text-[11px] text-desk-muted">분야별 달성률 (%)</span>
+            </div>
+            <div class="relative h-60 w-full">
+              <canvas id="radarChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Volume / Pattern Mini Simulator -->
+          <div class="rounded-2xl border border-desk-border bg-desk-card p-4">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+                <i data-lucide="bar-chart-3" class="w-4 h-4 text-amber-400"></i>선택 법칙 거래량 구조 예시
+              </h3>
+              <span id="simPatternLabel" class="text-[11px] font-semibold text-amber-300">법칙 미선택</span>
+            </div>
+            <div class="relative h-44 w-full">
+              <canvas id="volumeSimChart"></canvas>
+            </div>
+            <p class="text-[11px] text-desk-muted mt-2 leading-snug">※ 선택한 거래량 법칙(1~5 / 복합)의 전형적인 <b>중심선(50%)과 조정·돌파 흐름</b>을 이해하기 위한 개념도입니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WATCHLIST -->
+    <section id="tab-watchlist" class="hidden space-y-4">
+      <div class="rounded-2xl border border-desk-border bg-desk-card p-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="wlSearch" type="text" placeholder="종목명·테마 검색" class="rounded-xl border border-desk-border bg-slate-950 pl-9 pr-3 py-2 text-xs sm:text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-red-500 w-48 sm:w-56" />
+          </div>
+          <select id="wlGradeFilter" class="rounded-xl border border-desk-border bg-slate-950 px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-red-500">
+            <option value="ALL">전체 등급</option>
+            <option value="S">S등급 (85+)</option>
+            <option value="A">A등급 (70~84)</option>
+            <option value="B">B등급 (50~69)</option>
+            <option value="C">C등급 (0~49)</option>
+          </select>
+          <select id="wlSort" class="rounded-xl border border-desk-border bg-slate-950 px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-red-500">
+            <option value="score_desc">점수 높은순</option>
+            <option value="score_asc">점수 낮은순</option>
+            <option value="recent">최근 저장순</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnExportCSV" class="px-3 py-2 rounded-xl border border-desk-border bg-desk-card2 hover:bg-slate-800 text-xs font-medium text-slate-200 inline-flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>CSV 내보내기
+          </button>
+          <button type="button" id="btnExportJSON" class="px-3 py-2 rounded-xl border border-desk-border bg-desk-card2 hover:bg-slate-800 text-xs font-medium text-slate-200 inline-flex items-center gap-1.5">
+            <i data-lucide="file-json" class="w-3.5 h-3.5"></i>JSON 백업
+          </button>
+          <label class="cursor-pointer px-3 py-2 rounded-xl border border-desk-border bg-desk-card2 hover:bg-slate-800 text-xs font-medium text-slate-200 inline-flex items-center gap-1.5">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>JSON 불러오기
+            <input id="inpImportJSON" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Summary KPIs -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="wlStats"></div>
+
+      <!-- Watchlist Table -->
+      <div class="rounded-2xl border border-desk-border bg-desk-card overflow-hidden">
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full text-left border-collapse min-w-[760px]">
+            <thead>
+              <tr class="border-b border-desk-border bg-slate-950/60 text-[11px] font-semibold text-desk-muted uppercase tracking-wider">
+                <th class="py-3 px-4">순위/등급</th>
+                <th class="py-3 px-4">종목명 (테마)</th>
+                <th class="py-3 px-4 text-center">총점</th>
+                <th class="py-3 px-4">거래량 법칙</th>
+                <th class="py-3 px-4 text-center">중심선</th>
+                <th class="py-3 px-4">핵심 메모</th>
+                <th class="py-3 px-4 text-right">관리</th>
+              </tr>
+            </thead>
+            <tbody id="wlTableBody" class="divide-y divide-desk-border/70 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="wlEmpty" class="hidden py-12 text-center text-sm text-desk-muted">
+          저장된 종목이 없습니다. 진단기에서 조건을 체크하고 저장해보세요.
+        </div>
+      </div>
+      <p class="text-[11px] text-desk-muted">※ 초기 등록된 3개 항목은 기능 체험을 위한 <b>학습용 예시 시뮬레이션</b>이며 실제 시세·추천 종목이 아닙니다. 언제든 수정·삭제할 수 있습니다.</p>
+    </section>
+
+    <!-- TAB 3: HANDBOOK (6 Fields Compressed) -->
+    <section id="tab-handbook" class="hidden space-y-4">
+      <div class="rounded-2xl border border-desk-border bg-desk-card p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">6대 분야 압축 법칙 백과</h2>
+          <p class="text-xs text-desk-muted mt-0.5">@CJJ_mjchart 핵심 강의 10편의 실전 규칙을 분야별로 압축했습니다.</p>
+        </div>
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="hbSearch" type="text" placeholder="법칙 검색 (예: 240, 역망치, 도찌)" class="rounded-xl border border-desk-border bg-slate-950 pl-9 pr-3 py-2 text-xs sm:text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-red-500 w-full sm:w-64" />
+        </div>
+      </div>
+
+      <div id="handbookGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- TAB 4: ROUTINE & CALCULATORS -->
+    <section id="tab-routine" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Morning Routine Checklist -->
+        <div class="lg:col-span-6 rounded-2xl border border-desk-border bg-desk-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>장전·실전 체크 루틴
+              </h2>
+              <p class="text-xs text-desk-muted mt-0.5">강의에서 강조하는 매일 아침 매매 전 필수 점검 순서</p>
+            </div>
+            <button type="button" id="btnResetRoutine" class="px-2.5 py-1 rounded-lg border border-desk-border text-[11px] text-slate-300 hover:bg-slate-800">체크 해제</button>
+          </div>
+          <div class="h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
+            <div id="routineBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <div id="routineList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Calculators -->
+        <div class="lg:col-span-6 space-y-4">
+          <!-- Volume Center Calculator -->
+          <div class="rounded-2xl border border-desk-border bg-desk-card p-5 space-y-3.5">
+            <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="activity" class="w-4 h-4 text-red-400"></i>거래량 중심선(50%) 계산기
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] text-desk-muted mb-1">기준일 최대거래량 (주)</label>
+                <input id="calcPrevVol" type="number" min="0" value="4970000" class="w-full rounded-xl border border-desk-border bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-desk-muted mb-1">현재/금일 거래량 (주)</label>
+                <input id="calcCurVol" type="number" min="0" value="2850000" class="w-full rounded-xl border border-desk-border bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 pt-1">
+              <div class="rounded-xl bg-slate-950 border border-desk-border p-3">
+                <p class="text-[11px] text-desk-muted">중심선 (50%)</p>
+                <p id="calcCenterOut" class="text-sm font-bold text-white mt-0.5">-</p>
+              </div>
+              <div class="rounded-xl bg-slate-950 border border-desk-border p-3">
+                <p class="text-[11px] text-desk-muted">기준 대비 비율</p>
+                <p id="calcRatioOut" class="text-sm font-bold text-amber-300 mt-0.5">-</p>
+              </div>
+              <div class="rounded-xl bg-slate-950 border border-desk-border p-3">
+                <p class="text-[11px] text-desk-muted">판정</p>
+                <p id="calcJudgeOut" class="text-sm font-bold text-emerald-400 mt-0.5">-</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Position & Risk Calculator -->
+          <div class="rounded-2xl border border-desk-border bg-desk-card p-5 space-y-3.5">
+            <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>비중·손절선(10일선/5일선) 계산기
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] text-desk-muted mb-1">진입가 (원)</label>
+                <input id="riskEntry" type="number" min="0" value="10000" class="w-full rounded-xl border border-desk-border bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-desk-muted mb-1">손절 기준가 (원)</label>
+                <input id="riskStop" type="number" min="0" value="9200" class="w-full rounded-xl border border-desk-border bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-desk-muted mb-1">투자 예정금 (원)</label>
+                <input id="riskCapital" type="number" min="0" value="5000000" class="w-full rounded-xl border border-desk-border bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+              <div class="rounded-xl bg-slate-950 border border-desk-border p-3">
+                <p class="text-[11px] text-desk-muted">매수 수량</p>
+                <p id="riskQtyOut" class="text-sm font-bold text-white mt-0.5">-</p>
+              </div>
+              <div class="rounded-xl bg-slate-950 border border-desk-border p-3">
+                <p class="text-[11px] text-desk-muted">손절 폭 (%)</p>
+                <p id="riskPctOut" class="text-sm font-bold text-blue-400 mt-0.5">-</p>
+              </div>
+              <div class="rounded-xl bg-slate-950 border border-desk-border p-3">
+                <p class="text-[11px] text-desk-muted">예상 손실액</p>
+                <p id="riskLossOut" class="text-sm font-bold text-blue-300 mt-0.5">-</p>
+              </div>
+              <div class="rounded-xl bg-slate-950 border border-desk-border p-3">
+                <p class="text-[11px] text-desk-muted">2배 목표 참고</p>
+                <p id="risk2xOut" class="text-sm font-bold text-red-400 mt-0.5">-</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- HTS 0110 Guide -->
+          <div class="rounded-2xl border border-desk-border bg-desk-card p-5 space-y-2.5">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i>영웅문 [0110] 순간체결량 권장 설정
+            </h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs border-collapse">
+                <thead>
+                  <tr class="border-b border-desk-border text-desk-muted">
+                    <th class="py-2 text-left">주가 구간</th>
+                    <th class="py-2 text-right">특정 체결금액 기준</th>
+                    <th class="py-2 text-left pl-4">핵심 확인 포인트</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-desk-border/60 text-slate-200">
+                  <tr>
+                    <td class="py-2 font-medium">5만원 이하 종목</td>
+                    <td class="py-2 text-right font-bold text-red-400">5,000만원 이상</td>
+                    <td class="py-2 pl-4 text-desk-muted">순매수 연속 유입 여부</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2 font-medium">5만원 초과 종목</td>
+                    <td class="py-2 text-right font-bold text-red-400">1억원 이상</td>
+                    <td class="py-2 pl-4 text-desk-muted">매도 대비 매수 우위 확인</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2 font-medium">공통 유의사항</td>
+                    <td class="py-2 text-right text-amber-300 font-semibold">교차 검증</td>
+                    <td class="py-2 pl-4 text-desk-muted">단독 맹신 금지, 분봉·호가 병행</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border border-slate-700 bg-slate-900/95 px-4 py-3 text-xs sm:text-sm font-medium text-white shadow-2xl backdrop-blur"></div>
+
+  <!-- Custom Delete Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl border border-desk-border bg-desk-card p-5 shadow-2xl space-y-4">
+      <h3 class="text-base font-bold text-white">종목 삭제 확인</h3>
+      <p id="confirmText" class="text-sm text-slate-300">선택한 종목을 관심종목 보드에서 삭제할까요?</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="confirmCancel" class="px-3.5 py-2 rounded-xl border border-desk-border text-xs font-semibold text-slate-300 hover:bg-slate-800">취소</button>
+        <button type="button" id="confirmOk" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-semibold text-white">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="mt-10 border-t border-desk-border/70 py-5 px-4 text-center text-[11px] text-desk-muted">
+    본 앱은 유튜브 <a href="https://www.youtube.com/@CJJ_mjchart" target="_blank" rel="noopener noreferrer" class="text-slate-300 underline hover:text-white">초절정매집차트연구소(@CJJ_mjchart)</a> 공개 강의 10편의 차트·거래량 이론을 학습·정리용으로 구조화한 도구입니다. 투자 판단과 책임은 본인에게 있습니다.
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. DATA MODEL (Grounded in 10 @CJJ_mjchart lecture transcripts)
+    // =========================================================================
+    const FIELDS = [
+      {
+        id: 'volume',
+        title: '1. 거래량 법칙',
+        subtitle: '거래량=돈 · 캔들·이평선에 선행하는 최우선 지표',
+        maxScore: 30,
+        icon: 'bar-chart-3',
+        color: '#ef4444',
+        hasLawSelect: true,
+        rules: [
+          { id: 'v_center', label: '거래량 중심선(전일 최대거래량 50%) 돌파', desc: '다음 날 중심선 위 돌파 시 상승 지속, 미달 시 조정 진입', pts: 10 },
+          { id: 'v_daebak', label: '대박라인(전고점·장기매물대) 거래량 동반 돌파', desc: '법칙과 전고점 돌파 결합 시 폭발력 극대화', pts: 6 },
+          { id: 'v_instant', label: '순간체결량(0110) 연속 순매수 유입', desc: '5만원 이하 5천만 / 초과 1억 기준 매수 우위', pts: 4 },
+          { id: 'v_stair_warn', label: '[주의] 계단식 거래량 과열 (연속 3일+ 증가)', desc: '투자주의·경고·단일가 부담으로 단기 고점 경계', pts: -6, warn: true },
+        ]
+      },
+      {
+        id: 'ma',
+        title: '2. 이동평균선 법칙',
+        subtitle: '후행 보조지표 제거 · 3·5·10·20·240·480일선 집중',
+        maxScore: 20,
+        icon: 'trending-up',
+        color: '#f59e0b',
+        rules: [
+          { id: 'm_240', label: '240일선(기준선·생명선) 지지 또는 돌파', desc: '1년 평균 매물대. 이탈 시 480일선(반토막)까지 하락 규칙', pts: 7 },
+          { id: 'm_480', label: '480일선(2년 매물대) 바닥 지지 확인', desc: '쌍바닥·장기 박스권 하단 지지 기반', pts: 3 },
+          { id: 'm_10', label: '10일선(주포 관리선) 종가 지지', desc: '조정·단일가 회피 구간에서 세력이 반드시 지켜야 하는 선', pts: 6 },
+          { id: 'm_5_20', label: '5일선 45도 타법 또는 20일선(우량주 베이스) 지지', desc: '급등주는 5일선(이격 과대 시 이탈 정리), 우량주는 20일선', pts: 4 },
+          { id: 'm_10_break', label: '[경고] 10일선 종가 이탈 후 미복구', desc: '종가 관리 실패 신호 — 비중 축소/손절 원칙', pts: -8, warn: true },
+        ]
+      },
+      {
+        id: 'pattern',
+        title: '3. 캔들·패턴 법칙',
+        subtitle: '양봉 역망치 · 패턴 1·2·3 · 옆구리 도찌',
+        maxScore: 20,
+        icon: 'candlestick-chart',
+        color: '#10b981',
+        rules: [
+          { id: 'p_hammer', label: '양봉 역망치 또는 더블 역망치 출현', desc: '3일 매집(양-음-양)을 하루에 압축한 핵심 캔들', pts: 6 },
+          { id: 'p_123', label: '패턴 매매 원칙 1·2·3 성립', desc: '1(음봉1개) / 2(음봉2~3개) / 3(무한 조정 후 재돌파)', pts: 4 },
+          { id: 'p_combo', label: '복합 패턴 + 하단 거래량 법칙 상하 일치', desc: '위(캔들 패턴)와 아래(거래량 법칙) 동시 충족 시 고확률', pts: 4 },
+          { id: 'p_doji', label: '옆구리(임신형) 도찌 / 쓰리 도찌 (거래량 축소)', desc: '기준봉 몸통 안 중심선 위에서 매물 소화', pts: 3 },
+          { id: 'p_low_up', label: '앞선 저점 상승(과거 종가 관리 흔적)', desc: '최근 캔들만 보지 말고 왼쪽 저점 지지 여부 확인', pts: 3 },
+          { id: 'p_ddong', label: '[경고] 고점 장대 윗꼬리 음봉(똥침)', desc: '거래량 동반 시 다음 날 조정·하락 경고', pts: -6, warn: true },
+        ]
+      },
+      {
+        id: 'limit',
+        title: '4. 첫 상한가·대장주',
+        subtitle: '시장 시선 집중의 출발점 & 테마 내 1등 선별',
+        maxScore: 12,
+        icon: 'flame',
+        color: '#ec4899',
+        rules: [
+          { id: 'l_first', label: '주도 테마 내 첫 상한가 / 최선두 대장주', desc: '같은 테마에서 가장 먼저 상한가 진입한 종목 우선', pts: 5 },
+          { id: 'l_speed', label: '상한가 진입 속도 빠름 (3분봉 빠른 안착)', desc: '장 막판 억지 안착·자주 풀린 상한가는 제외', pts: 4 },
+          { id: 'l_float', label: '품절주(높은 대주주 지분 / 낮은 유통비율)', desc: '유통물량 적을수록 다음 날 시가 갭·연상 유리', pts: 3 },
+        ]
+      },
+      {
+        id: 'macro',
+        title: '5. 재료·시황·프리마켓',
+        subtitle: '주가는 뉴스에 선행 · 거시지표 & KRX/NXT 연계',
+        maxScore: 8,
+        icon: 'globe-2',
+        color: '#06b6d4',
+        rules: [
+          { id: 'ma_theme', label: '현재 시장 주도 테마와 재료 궁합 일치', desc: '시장에서 소외된 단발성 재료는 제외', pts: 4 },
+          { id: 'ma_macro', label: '글로벌 선행지표 부합 (구리·금·국채·환율)', desc: '전력/건설은 구리, 안전자산은 금·은·국채금리 동행', pts: 2 },
+          { id: 'ma_nxt', label: '시간외 단일가 / KRX vs NXT 괴리율 모멘텀', desc: '오후 8시 NXT 마감 강세 및 08:00 프리마켓 거래량 확인', pts: 2 },
+        ]
+      },
+      {
+        id: 'order',
+        title: '6. 호가·리스크 관리',
+        subtitle: '상승 호가 변환 · 상방 매집 · 칼손절 원칙',
+        maxScore: 10,
+        icon: 'shield',
+        color: '#a855f7',
+        rules: [
+          { id: 'o_bid', label: '상승 호가 (매수 외가격 받침 + 내가격 비움)', desc: '마디호가(5만/10만주+) 소화 및 VI 후 투매 방어', pts: 4 },
+          { id: 'o_up', label: '상방 매집 (신고가 영역·위 악성매물 적음)', desc: '하한가 매집보다 올라가며 매물 소화하는 종목이 강함', pts: 3 },
+          { id: 'o_risk', label: '손절선(10일/5일선) 및 단일가 회피 위치 명확', desc: '추세 이탈 시 미련 없이 정리, 물타기 금지', pts: 3 },
+        ]
+      }
+    ];
+
+    const VOLUME_LAW_OPTIONS = [
+      { value: 'none', label: '해당 없음 (0점)', pts: 0, sim: [45, 52, 48, 40, 38, 35, 32], note: '법칙 미완성' },
+      { value: 'law1', label: '법칙 1: 아일랜드 갭 / 변형 (10점)', pts: 10, sim: [65, 58, 18, 14, 92, 74, 86], note: '하락→외딴섬(저거래량)→갭상승 대량' },
+      { value: 'law2', label: '법칙 2: 1일 조정 돌파 (8점)', pts: 8, sim: [30, 88, 34, 95, 78, 84, 90], note: '대량 → 1일 중심선 하회 → 재돌파' },
+      { value: 'law3', label: '법칙 3: 2일 조정 돌파 (7점)', pts: 7, sim: [28, 85, 36, 30, 92, 75, 82], note: '대량 → 2일 조정 → 중심선 돌파' },
+      { value: 'law4', label: '법칙 4: 3일 조정 돌파 (6점)', pts: 6, sim: [25, 84, 38, 28, 24, 90, 76], note: '대량 → 3일 조정 → 중심선 돌파' },
+      { value: 'law5', label: '법칙 5: 4일+ 조정 돌파 (5점)', pts: 5, sim: [82, 34, 28, 22, 18, 88, 72], note: '4일 이상 거래량 축소 후 돌파' },
+      { value: 'combo', label: '복합 법칙: 2회+ 연속 결합 (10점)', pts: 10, sim: [80, 32, 88, 36, 94, 42, 100], note: '법칙 2+2, 2+3, 4+3 등 최강 매집' },
+    ];
+
+    const HANDBOOK_DATA = [
+      {
+        field: '거래량 법칙',
+        badge: '가중치 30점 · 최우선',
+        color: 'text-red-400 border-red-500/30 bg-red-500/10',
+        items: [
+          '차트를 볼 때는 캔들·이평선이 아닌 하단 거래량부터 먼저 확인 (캔들·이평선은 적은 돈으로 조작 가능).',
+          '거래량 법칙 1 (아일랜드 갭): 갭하락 → 외딴섬 도찌(무거래) → 갭상승 대량 거래. 바닥 240일선 출현 시 최강.',
+          '거래량 법칙 2·3·4·5: 대량 거래량 이후 중심선(50%) 미만으로 1일(법칙2), 2일(법칙3), 3일(법칙4), 4일+(법칙5) 조정 후 재돌파.',
+          '복합 패턴 거래량 법칙(2+2, 2+3, 4+3 등) 및 전고점 대박라인 돌파 동반 시 상승 탄력 극대화.',
+          '계단식 거래량(적삼병 연속 증가)은 투자경고·단일가 부담으로 단기 고점 경계.',
+          '자전거래(다계좌 회전)와 통정거래(특정 호가 계좌 이동)로 세력 거래량을 구분.'
+        ],
+        sources: [
+          { title: '기초 4강: 거래량 법칙이란?', url: 'https://www.youtube.com/watch?v=avXScV5dl20' },
+          { title: '기초 5강: 법칙 1~5·복합패턴', url: 'https://www.youtube.com/watch?v=6F5H2MemgS8' },
+          { title: '순간 거래량(0110) 매매법', url: 'https://www.youtube.com/watch?v=Q_20M2ksr48' }
+        ]
+      },
+      {
+        field: '이동평균선 법칙',
+        badge: '가중치 20점 · 생명선',
+        color: 'text-amber-400 border-amber-500/30 bg-amber-500/10',
+        items: [
+          '후행 보조지표(MACD·볼린저·일목·스토캐스틱 등) 제거하고 3·5·10·20·240·480일선만 단순화.',
+          '240일선(기준선/생명선): 1년 평균 매물대. 이탈하면 480일선(반토막)까지 하락하는 규칙.',
+          '480일선: 2년 평균 매물대. 장기 바닥 지지 확인 구간.',
+          '10일선(주포 관리선): 급등 후 단일가·투자경고 회피 조정에서 반드시 지켜야 하는 마지노선.',
+          '5일선 타법: 45도 각도 강세주 기준. 5일선과 10일선 이격(15~20%)이 클 때는 5일선 종가 이탈 즉시 정리.',
+          '3일선은 5일선과 이격 발생 시 밑꼬리 대응용, 20일선은 기관이 바닥 우량주를 올릴 때의 베이스라인.'
+        ],
+        sources: [
+          { title: '기초 3강: 이동평균선의 무서움', url: 'https://www.youtube.com/watch?v=QyKlQrz-FLI' },
+          { title: '5일선 타법의 정의', url: 'https://www.youtube.com/watch?v=ffX-S3_wgTA' }
+        ]
+      },
+      {
+        field: '캔들·패턴 법칙',
+        badge: '가중치 20점 · 타이밍',
+        color: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10',
+        items: [
+          '양봉 역망치: 양봉→음봉→양봉 3일 매집을 하루에 압축한 캔들. 음봉 역망치보다 양봉 역망치가 유리.',
+          '패턴 매매 원칙 1: 양봉(역망치) - 음봉 1개 - 양봉(역망치).',
+          '패턴 매매 원칙 2: 양봉(역망치) - 음봉 2~3개 - 양봉(역망치).',
+          '패턴 매매 원칙 3: 4개 이상 무한 조정 후 재돌파.',
+          '위(복합 패턴)와 아래(복합 거래량 법칙)가 동시에 맞물릴 때 고확률.',
+          '옆구리(임신형) 도찌 / 쓰리 도찌: 기준봉 몸통 안·중심선 위·10일선 위에서 거래량 급감 시 매물 소화 완료.',
+          '고점 거래량 실린 장대 윗꼬리 음봉(똥침)은 조정·하락 경고.'
+        ],
+        sources: [
+          { title: '기초 6강: 패턴 매매의 정의', url: 'https://www.youtube.com/watch?v=pXZOaZ2xaUc' },
+          { title: '기초 7강: 역망치 매집', url: 'https://www.youtube.com/watch?v=2-nD2Ystykc' }
+        ]
+      },
+      {
+        field: '첫 상한가·대장주',
+        badge: '가중치 12점 · 주도력',
+        color: 'text-pink-400 border-pink-500/30 bg-pink-500/10',
+        items: [
+          '첫 상한가는 모든 시장 참여자와 세력의 시선이 집중되는 가장 강한 캔들.',
+          '상한가 3대 검증: ① 주도 테마 재료 궁합 ② 3분봉 진입 속도(빠른 안착·잠금) ③ 품절주(유통비율 낮음).',
+          '테마 내 대장주는 가장 먼저 상한가에 진입했거나 거래량·패턴 법칙을 먼저 완성한 종목.',
+          '3거래일 단일가 예고가 뜨면 주포가 의도적으로 밀어 회피 → 이때 중심선/10일선 방어 여부로 판단.'
+        ],
+        sources: [
+          { title: '첫 상한가를 공략하는 매매법', url: 'https://www.youtube.com/watch?v=0pbZXixlDOk' }
+        ]
+      },
+      {
+        field: '재료·시황·프리마켓',
+        badge: '가중치 8점 · 환경',
+        color: 'text-cyan-400 border-cyan-500/30 bg-cyan-500/10',
+        items: [
+          '매일 루틴: 금·은·미 국채금리(2·10·30년) → 구리 가격(경기·전력·건설 선행) · 원/달러 환율 → 시간외·KRX vs NXT 괴리율.',
+          '주가는 뉴스에 선행하므로 뉴스 단독 매매 금지, 거래량과 호가 흔적으로 진위 검증.',
+          '이벤트·일정 임박 시 재료 소멸에 따른 세력 이탈 주의.',
+          '대장주가 과열·거래정지 부담이면 바닥 240일선의 2·3등주 순환매(키 맞추기) 공략.'
+        ],
+        sources: [
+          { title: '재료와 매집차트 실전 매매법', url: 'https://www.youtube.com/watch?v=idAwV_wKqTk' }
+        ]
+      },
+      {
+        field: '호가·리스크 관리',
+        badge: '가중치 10점 · 생존',
+        color: 'text-purple-400 border-purple-500/30 bg-purple-500/10',
+        items: [
+          '매도 호가 단위가 만주 → 5만/10만/20만주로 커지며 마디호가를 한 번에 소화하는지 체크.',
+          '상승 호가(매수 외가격 받침 + 내가격 비움) vs 하락 호가(매수 가득 + 매도 텅 빔).',
+          '하한가 매집 종목보다 상방으로 올라가며 매물을 소화하는 종목이 위에 악성매물이 적어 강함.',
+          '10일선 이탈(미복구) 시 즉시 정리. 깨진 종목 물타기 금지, 가는 말에 올라타는 원칙 유지.',
+          '52주 신저가 바닥 매집 완성 시 기본 2배(100%) 부근에서 매물 출회 경계.'
+        ],
+        sources: [
+          { title: '기초 6강(호가창 분석 포함)', url: 'https://www.youtube.com/watch?v=pXZOaZ2xaUc' },
+          { title: '초보자 주식 거래량의 정리', url: 'https://www.youtube.com/watch?v=36hZ0S5eNyA' }
+        ]
+      }
+    ];
+
+    const ROUTINE_ITEMS = [
+      { id: 'r1', time: '06:00', title: '금·은 가격 & 미 국채금리(2·10·30년물) 체크', desc: '안전 자산·달러 가치 방향성 확인' },
+      { id: 'r2', time: '06:15', title: '구리 가격 · 원/달러 환율 · 달러 인덱스 확인', desc: '글로벌 경기·전력/건설 선행지표 점검' },
+      { id: 'r3', time: '06:40', title: '전일 시간외 단일가 및 KRX vs NXT 괴리율 상위 점검', desc: '애프터마켓 강세 종목·뉴스 필터링' },
+      { id: 'r4', time: '07:20', title: '전일 첫 상한가·거래량 법칙 완성 종목 복기', desc: '주도 테마와 대장주 후보 압축' },
+      { id: 'r5', time: '08:00', title: 'NXT 프리마켓 수급 및 거래량 확인', desc: '장 초반 갭과 거래대금 집중 여부' },
+      { id: 'r6', time: '08:30', title: '장전 매수·매도 동향 및 손절 기준선(10/5일선) 확정', desc: '진입 전 손절가 먼저 결정' },
+      { id: 'r7', time: '09:00', title: '동시호가·0110 순간체결량·마디호가 소화 여부 체크', desc: '분봉·호가·중심선(50%) 교차 검증 후 진입' },
+    ];
+
+    const PRESETS = {
+      p1: {
+        id: 'sample-1',
+        name: '[예시] 복합돌파A (학습용)',
+        theme: '로봇·자동화',
+        floatRatio: 26.5,
+        prevVol: 500,
+        curVol: 360,
+        price: 14800,
+        low52: 7800,
+        memo: '학습용 프리셋: 거래량 법칙 2+2 복합 + 10일선 지지 + 상승 호가',
+        volLaw: 'combo',
+        checks: ['v_center', 'v_daebak', 'v_instant', 'm_240', 'm_10', 'm_5_20', 'p_hammer', 'p_123', 'p_combo', 'p_low_up', 'l_first', 'l_speed', 'l_float', 'ma_theme', 'ma_nxt', 'o_bid', 'o_up', 'o_risk'],
+        isSample: true
+      },
+      p2: {
+        id: 'sample-2',
+        name: '[예시] 바닥아일랜드B (학습용)',
+        theme: '원전·전력',
+        floatRatio: 38.0,
+        prevVol: 420,
+        curVol: 250,
+        price: 21500,
+        low52: 18500,
+        memo: '학습용 프리셋: 240일선·480일선 바닥 + 아일랜드 갭 + 옆구리 도찌',
+        volLaw: 'law1',
+        checks: ['v_center', 'v_instant', 'm_240', 'm_480', 'm_10', 'p_hammer', 'p_doji', 'p_low_up', 'ma_theme', 'ma_macro', 'o_risk'],
+        isSample: true
+      },
+      p3: {
+        id: 'sample-3',
+        name: '[예시] 이탈경고C (학습용)',
+        theme: '소외테마',
+        floatRatio: 64.0,
+        prevVol: 800,
+        curVol: 190,
+        price: 6200,
+        low52: 3100,
+        memo: '학습용 프리셋: 중심선 미달 + 계단식 과열 + 고점 윗꼬리 음봉 + 10일선 이탈',
+        volLaw: 'law5',
+        checks: ['v_stair_warn', 'm_10_break', 'p_ddong'],
+        isSample: true
+      }
+    };
+
+    // =========================================================================
+    // 2. STATE & STORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'mjchart_watchlist_v1';
+    const ROUTINE_KEY = 'mjchart_routine_v1';
+
+    let watchlist = loadStorage(STORAGE_KEY, null);
+    if (!Array.isArray(watchlist) || watchlist.length === 0) {
+      watchlist = [
+        buildRecordFromPreset(PRESETS.p1),
+        buildRecordFromPreset(PRESETS.p2),
+        buildRecordFromPreset(PRESETS.p3),
+      ];
+      saveStorage(STORAGE_KEY, watchlist);
+    }
+
+    let routineState = loadStorage(ROUTINE_KEY, {});
+    let radarChart = null;
+    let volumeSimChart = null;
+    let pendingDeleteId = null;
+
+    function loadStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveStorage(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {
+        // Ignore storage quota or sandbox errors
+      }
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium shadow-2xl backdrop-blur ${
+        isError ? 'border-blue-500/60 bg-slate-900/95 text-blue-200' : 'border-red-500/50 bg-slate-900/95 text-white'
+      }`;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    // =========================================================================
+    // 3. SCORING ENGINE
+    // =========================================================================
+    function computeScore(volLawVal, checkedSet) {
+      const breakdown = {};
+      let total = 0;
+      const warnings = [];
+
+      const lawObj = VOLUME_LAW_OPTIONS.find(o => o.value === volLawVal) || VOLUME_LAW_OPTIONS[0];
+
+      FIELDS.forEach(field => {
+        let s = field.hasLawSelect ? lawObj.pts : 0;
+        field.rules.forEach(rule => {
+          if (checkedSet.has(rule.id)) {
+            s += rule.pts;
+            if (rule.warn) warnings.push(rule.label.replace(/^\[(주의|경고)\]\s*/, ''));
+          }
+        });
+        const clamped = Math.max(0, Math.min(field.maxScore, s));
+        breakdown[field.id] = clamped;
+        total += clamped;
+      });
+
+      total = Math.max(0, Math.min(100, total));
+
+      let grade = 'C';
+      let verdictTitle = '제외 · 관망 경고';
+      let verdictDesc = '거래량 법칙이나 10일선 지지 근거가 부족합니다. 추세 이탈·윗꼬리 음봉 종목은 물타기 금지 원칙을 지키세요.';
+      let barColor = 'bg-blue-500';
+
+      if (total >= 85) {
+        grade = 'S';
+        verdictTitle = '최상위 매집 완성 · 우선 공략 후보';
+        verdictDesc = '하단 거래량 법칙과 상단 패턴·이평선 지지가 강하게 일치합니다. 장초반 호가 소화와 10일선(또는 5일선) 손절 기준을 지키며 대응하세요.';
+        barColor = 'bg-gradient-to-r from-red-600 to-rose-400';
+      } else if (total >= 70) {
+        grade = 'A';
+        verdictTitle = '공략 가능 · 타점 확인 후 진입';
+        verdictDesc = '핵심 매집 조건이 양호합니다. 당일 거래량 중심선(50%) 돌파 여부와 마디호가 소화, 주도 테마 강도를 확인해 분할 접근하세요.';
+        barColor = 'bg-gradient-to-r from-amber-500 to-yellow-400';
+      } else if (total >= 50) {
+        grade = 'B';
+        verdictTitle = '관망 · 대기 (완성 신호 대기)';
+        verdictDesc = '일부 조건만 충족했습니다. 중심선 돌파나 양봉 역망치·옆구리 도찌가 10일선/240일선 위에서 완성될 때까지 기다리는 편이 유리합니다.';
+        barColor = 'bg-emerald-500';
+      }
+
+      if (checkedSet.has('m_10_break') && grade !== 'C') {
+        verdictDesc = '주의: 10일선 종가 이탈 경고가 체크되어 있습니다. 재안착 확인 전까지 비중 확대를 자제하세요.';
+      }
+
+      return { total, grade, breakdown, warnings, verdictTitle, verdictDesc, barColor, lawObj };
+    }
+
+    function buildRecordFromPreset(p) {
+      const checkedSet = new Set(p.checks || []);
+      const res = computeScore(p.volLaw, checkedSet);
+      return {
+        id: p.id,
+        name: p.name,
+        theme: p.theme,
+        floatRatio: p.floatRatio,
+        prevVol: p.prevVol,
+        curVol: p.curVol,
+        price: p.price,
+        low52: p.low52,
+        memo: p.memo,
+        volLaw: p.volLaw,
+        checks: Array.from(checkedSet),
+        score: res.total,
+        grade: res.grade,
+        breakdown: res.breakdown,
+        updatedAt: Date.now(),
+        isSample: !!p.isSample
+      };
+    }
+
+    // =========================================================================
+    // 4. RENDER: RULES CHECKLIST
+    // =========================================================================
+    function renderRulesUI() {
+      const container = document.getElementById('rulesContainer');
+      container.innerHTML = FIELDS.map(field => {
+        const lawSelectHTML = field.hasLawSelect ? `
+          <div class="mb-3">
+            <label class="block text-[11px] font-semibold text-desk-muted mb-1">거래량 법칙 유형 선택 (최대 10점)</label>
+            <select id="selVolLaw" class="w-full rounded-xl border border-desk-border bg-slate-950 px-3 py-2.5 text-xs sm:text-sm font-medium text-white focus:outline-none focus:border-red-500">
+              ${VOLUME_LAW_OPTIONS.map(o => `<option value="${o.value}">${o.label}</option>`).join('')}
+            </select>
+          </div>
+        ` : '';
+
+        const rulesHTML = field.rules.map(rule => `
+          <div class="relative">
+            <input type="checkbox" id="chk_${rule.id}" data-rule="${rule.id}" class="rule-toggle ${rule.warn ? 'warn' : ''} sr-only" />
+            <label for="chk_${rule.id}" class="rule-card flex items-start gap-2.5 rounded-xl border border-desk-border bg-slate-950/60 p-3 cursor-pointer select-none h-full">
+              <span class="check-dot mt-0.5 h-4 w-4 shrink-0 rounded border border-slate-500 bg-slate-900 flex items-center justify-center transition">
+                <i data-lucide="check" class="w-3 h-3 text-white"></i>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-start justify-between gap-2">
+                  <span class="text-xs sm:text-[13px] font-semibold ${rule.warn ? 'text-blue-300' : 'text-slate-100'} leading-snug">${rule.label}</span>
+                  <span class="shrink-0 text-[11px] font-bold px-1.5 py-0.5 rounded ${rule.warn ? 'bg-blue-500/20 text-blue-300' : 'bg-red-500/15 text-red-300'}">${rule.pts > 0 ? '+' : ''}${rule.pts}</span>
+                </div>
+                <p class="text-[11px] text-desk-muted mt-0.5 leading-snug">${rule.desc}</p>
+              </div>
+            </label>
+          </div>
+        `).join('');
+
+        return `
+          <div class="rounded-2xl border border-desk-border bg-desk-card p-4 sm:p-5">
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="h-8 w-8 shrink-0 rounded-lg bg-slate-900 border border-desk-border flex items-center justify-center" style="color:${field.color}">
+                  <i data-lucide="${field.icon}" class="w-4 h-4"></i>
+                </span>
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold text-white truncate">${field.title}</h3>
+                  <p class="text-[11px] text-desk-muted truncate">${field.subtitle}</p>
+                </div>
+              </div>
+              <span id="hdrScore_${field.id}" class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-900 border border-desk-border text-slate-200">0 / ${field.maxScore}</span>
+            </div>
+            ${lawSelectHTML}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${rulesHTML}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('selVolLaw').addEventListener('change', updateScreener);
+      container.querySelectorAll('.rule-toggle').forEach(cb => {
+        cb.addEventListener('change', updateScreener);
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function getCheckedSet() {
+      const set = new Set();
+      document.querySelectorAll('.rule-toggle:checked').forEach(el => set.add(el.dataset.rule));
+      return set;
+    }
+
+    function updateNumericStrip() {
+      const prevVol = parseFloat(document.getElementById('inpPrevVol').value);
+      const curVol = parseFloat(document.getElementById('inpCurVol').value);
+      const price = parseFloat(document.getElementById('inpPrice').value);
+      const low52 = parseFloat(document.getElementById('inpLow52').value);
+
+      const centerEl = document.getElementById('outVolCenter');
+      const badgeEl = document.getElementById('outVolBadge');
+      if (prevVol > 0) {
+        const center = prevVol * 0.5;
+        centerEl.textContent = `${center.toLocaleString('ko-KR', { maximumFractionDigits: 1 })}만주`;
+        if (curVol > 0) {
+          const pct = (curVol / prevVol) * 100;
+          if (curVol >= center) {
+            badgeEl.textContent = `돌파 (${pct.toFixed(0)}%)`;
+            badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/40';
+          } else {
+            badgeEl.textContent = `미달 (${pct.toFixed(0)}%)`;
+            badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/40';
+          }
+        } else {
+          badgeEl.textContent = '금일 미입력';
+          badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300';
+        }
+      } else {
+        centerEl.textContent = '-';
+        badgeEl.textContent = '미입력';
+        badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300';
+      }
+
+      const lowRatioEl = document.getElementById('outLowRatio');
+      const lowBadgeEl = document.getElementById('outLowBadge');
+      const target2xEl = document.getElementById('outTarget2x');
+      if (low52 > 0) {
+        target2xEl.textContent = `${(low52 * 2).toLocaleString('ko-KR')}원`;
+        if (price > 0) {
+          const gain = ((price - low52) / low52) * 100;
+          lowRatioEl.textContent = `${gain >= 0 ? '+' : ''}${gain.toFixed(1)}%`;
+          if (gain >= 90) {
+            lowBadgeEl.textContent = '2배 근접';
+            lowBadgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40';
+          } else {
+            lowBadgeEl.textContent = '바닥권';
+            lowBadgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+          }
+        } else {
+          lowRatioEl.textContent = '-';
+          lowBadgeEl.textContent = '현재가 미입력';
+          lowBadgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300';
+        }
+      } else {
+        lowRatioEl.textContent = '-';
+        target2xEl.textContent = '-';
+        lowBadgeEl.textContent = '참고';
+        lowBadgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300';
+      }
+    }
+
+    function updateScreener() {
+      updateNumericStrip();
+      const volLawVal = document.getElementById('selVolLaw').value;
+      const checkedSet = getCheckedSet();
+      const res = computeScore(volLawVal, checkedSet);
+
+      document.getElementById('outTotalScore').textContent = res.total;
+      const gb = document.getElementById('outGradeBadge');
+      gb.textContent = `${res.grade}등급`;
+      gb.className = `badge-${res.grade} px-3.5 py-1.5 rounded-xl text-sm font-extrabold`;
+
+      const bar = document.getElementById('outScoreBar');
+      bar.style.width = `${res.total}%`;
+      bar.className = `h-full rounded-full transition-all duration-300 ${res.barColor}`;
+
+      document.getElementById('outVerdictTitle').textContent = res.verdictTitle;
+      document.getElementById('outVerdictDesc').textContent = res.verdictDesc;
+
+      // Field pills & headers
+      const grid = document.getElementById('fieldScoreGrid');
+      grid.innerHTML = FIELDS.map(f => {
+        const s = res.breakdown[f.id] || 0;
+        const pct = Math.round((s / f.maxScore) * 100);
+        const hdr = document.getElementById(`hdrScore_${f.id}`);
+        if (hdr) hdr.textContent = `${s} / ${f.maxScore}`;
+        return `
+          <div class="rounded-xl border border-desk-border bg-slate-950/60 p-2.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-desk-muted truncate">${f.title.replace(/^\d+\.\s*/, '')}</span>
+              <span class="font-bold text-white">${s}/${f.maxScore}</span>
+            </div>
+            <div class="mt-1.5 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${f.color}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Warnings
+      const warnBox = document.getElementById('outWarnings');
+      if (res.warnings.length > 0) {
+        warnBox.classList.remove('hidden');
+        warnBox.innerHTML = res.warnings.map(w => `
+          <div class="rounded-lg border border-blue-500/40 bg-blue-500/10 px-3 py-1.5 text-[11px] font-medium text-blue-200 flex items-center gap-1.5">
+            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0 text-blue-400"></i><span>${w}</span>
+          </div>
+        `).join('');
+        if (window.lucide) lucide.createIcons();
+      } else {
+        warnBox.classList.add('hidden');
+        warnBox.innerHTML = '';
+      }
+
+      // Charts
+      updateRadarChart(res.breakdown);
+      updateVolumeSimChart(res.lawObj);
+    }
+
+    function updateRadarChart(breakdown) {
+      const ctx = document.getElementById('radarChart').getContext('2d');
+      const labels = FIELDS.map(f => f.title.replace(/^\d+\.\s*/, ''));
+      const data = FIELDS.map(f => Math.round(((breakdown[f.id] || 0) / f.maxScore) * 100));
+
+      if (radarChart) {
+        radarChart.data.datasets[0].data = data;
+        radarChart.update();
+        return;
+      }
+
+      radarChart = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels,
+          datasets: [{
+            label: '달성률 (%)',
+            data,
+            backgroundColor: 'rgba(239, 68, 68, 0.22)',
+            borderColor: '#ef4444',
+            borderWidth: 2,
+            pointBackgroundColor: '#fca5a5',
+            pointBorderColor: '#ef4444',
+            pointRadius: 3.5,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              min: 0,
+              max: 100,
+              ticks: { display: false, stepSize: 25 },
+              grid: { color: 'rgba(148, 163, 184, 0.16)' },
+              angleLines: { color: 'rgba(148, 163, 184, 0.16)' },
+              pointLabels: { color: '#cbd5e1', font: { size: 11, weight: '600' } }
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: c => ` ${c.raw}% 달성`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function updateVolumeSimChart(lawObj) {
+      document.getElementById('simPatternLabel').textContent = lawObj.note;
+      const ctx = document.getElementById('volumeSimChart').getContext('2d');
+      const labels = ['D-6', 'D-5', 'D-4', 'D-3', 'D-2', 'D-1', 'D-Day'];
+      const vals = lawObj.sim;
+      const maxV = Math.max(...vals);
+      const centerLine = vals.map(() => Math.round(maxV * 0.5));
+      const barColors = vals.map(v => v >= maxV * 0.5 ? 'rgba(239, 68, 68, 0.85)' : 'rgba(59, 130, 246, 0.65)');
+
+      if (volumeSimChart) {
+        volumeSimChart.data.datasets[0].data = vals;
+        volumeSimChart.data.datasets[0].backgroundColor = barColors;
+        volumeSimChart.data.datasets[1].data = centerLine;
+        volumeSimChart.update();
+        return;
+      }
+
+      volumeSimChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: '상대 거래량',
+              data: vals,
+              backgroundColor: barColors,
+              borderRadius: 5,
+              barPercentage: 0.68,
+            },
+            {
+              type: 'line',
+              label: '중심선(50%)',
+              data: centerLine,
+              borderColor: '#f59e0b',
+              borderWidth: 1.5,
+              borderDash: [5, 4],
+              pointRadius: 0,
+              fill: false,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#94a3b8', font: { size: 10 } }
+            },
+            y: {
+              min: 0,
+              max: 110,
+              grid: { color: 'rgba(148, 163, 184, 0.1)' },
+              ticks: { display: false }
+            }
+          },
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top',
+              labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 10 } }
+            },
+            tooltip: { enabled: true }
+          }
+        }
+      });
+    }
+
+    function applyFormData(d) {
+      document.getElementById('inpName').value = d.name || '';
+      document.getElementById('inpTheme').value = d.theme || '';
+      document.getElementById('inpFloat').value = d.floatRatio ?? '';
+      document.getElementById('inpPrevVol').value = d.prevVol ?? '';
+      document.getElementById('inpCurVol').value = d.curVol ?? '';
+      document.getElementById('inpPrice').value = d.price ?? '';
+      document.getElementById('inpLow52').value = d.low52 ?? '';
+      document.getElementById('inpMemo').value = d.memo || '';
+      document.getElementById('selVolLaw').value = d.volLaw || 'none';
+
+      const set = new Set(d.checks || []);
+      document.querySelectorAll('.rule-toggle').forEach(cb => {
+        cb.checked = set.has(cb.dataset.rule);
+      });
+      updateScreener();
+    }
+
+    function resetForm() {
+      applyFormData({
+        name: '', theme: '', floatRatio: '', prevVol: '', curVol: '', price: '', low52: '', memo: '', volLaw: 'none', checks: []
+      });
+      showToast('입력값을 초기화했습니다.');
+    }
+
+    function saveCurrentStock() {
+      const name = document.getElementById('inpName').value.trim();
+      if (!name) {
+        showToast('종목명을 먼저 입력해 주세요.', true);
+        document.getElementById('inpName').focus();
+        return;
+      }
+      const volLaw = document.getElementById('selVolLaw').value;
+      const checks = Array.from(getCheckedSet());
+      const res = computeScore(volLaw, new Set(checks));
+
+      const existingIdx = watchlist.findIndex(item => item.name === name);
+      const record = {
+        id: existingIdx >= 0 ? watchlist[existingIdx].id : `stk_${Date.now()}`,
+        name,
+        theme: document.getElementById('inpTheme').value.trim() || '-',
+        floatRatio: document.getElementById('inpFloat').value === '' ? null : parseFloat(document.getElementById('inpFloat').value),
+        prevVol: document.getElementById('inpPrevVol').value === '' ? null : parseFloat(document.getElementById('inpPrevVol').value),
+        curVol: document.getElementById('inpCurVol').value === '' ? null : parseFloat(document.getElementById('inpCurVol').value),
+        price: document.getElementById('inpPrice').value === '' ? null : parseFloat(document.getElementById('inpPrice').value),
+        low52: document.getElementById('inpLow52').value === '' ? null : parseFloat(document.getElementById('inpLow52').value),
+        memo: document.getElementById('inpMemo').value.trim(),
+        volLaw,
+        checks,
+        score: res.total,
+        grade: res.grade,
+        breakdown: res.breakdown,
+        updatedAt: Date.now(),
+        isSample: false
+      };
+
+      if (existingIdx >= 0) {
+        watchlist[existingIdx] = record;
+        showToast(`'${name}' 진단 결과를 업데이트했습니다.`);
+      } else {
+        watchlist.unshift(record);
+        showToast(`'${name}' (${res.grade}등급 · ${res.total}점) 저장 완료!`);
+      }
+
+      saveStorage(STORAGE_KEY, watchlist);
+      renderWatchlist();
+    }
+
+    // =========================================================================
+    // 5. RENDER: WATCHLIST
+    // =========================================================================
+    function renderWatchlist() {
+      document.getElementById('navWatchCount').textContent = watchlist.length;
+
+      const sCount = watchlist.filter(w => w.grade === 'S').length;
+      const aCount = watchlist.filter(w => w.grade === 'A').length;
+      const bCount = watchlist.filter(w => w.grade === 'B').length;
+      const cCount = watchlist.filter(w => w.grade === 'C').length;
+      document.getElementById('wlStats').innerHTML = `
+        <div class="rounded-2xl border border-desk-border bg-desk-card p-3.5"><p class="text-[11px] text-desk-muted">S등급 (우선 공략)</p><p class="text-2xl font-extrabold text-red-400 mt-0.5">${sCount}<span class="text-xs font-medium text-slate-400 ml-1">종목</span></p></div>
+        <div class="rounded-2xl border border-desk-border bg-desk-card p-3.5"><p class="text-[11px] text-desk-muted">A등급 (공략 가능)</p><p class="text-2xl font-extrabold text-amber-300 mt-0.5">${aCount}<span class="text-xs font-medium text-slate-400 ml-1">종목</span></p></div>
+        <div class="rounded-2xl border border-desk-border bg-desk-card p-3.5"><p class="text-[11px] text-desk-muted">B등급 (관망·대기)</p><p class="text-2xl font-extrabold text-emerald-400 mt-0.5">${bCount}<span class="text-xs font-medium text-slate-400 ml-1">종목</span></p></div>
+        <div class="rounded-2xl border border-desk-border bg-desk-card p-3.5"><p class="text-[11px] text-desk-muted">C등급 (제외·경고)</p><p class="text-2xl font-extrabold text-blue-400 mt-0.5">${cCount}<span class="text-xs font-medium text-slate-400 ml-1">종목</span></p></div>
+      `;
+
+      const q = document.getElementById('wlSearch').value.trim().toLowerCase();
+      const gf = document.getElementById('wlGradeFilter').value;
+      const sort = document.getElementById('wlSort').value;
+
+      let rows = watchlist.filter(item => {
+        if (gf !== 'ALL' && item.grade !== gf) return false;
+        if (q && !(item.name.toLowerCase().includes(q) || (item.theme || '').toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      if (sort === 'score_desc') rows.sort((a, b) => b.score - a.score);
+      else if (sort === 'score_asc') rows.sort((a, b) => a.score - b.score);
+      else rows.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+      const tbody = document.getElementById('wlTableBody');
+      const empty = document.getElementById('wlEmpty');
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = rows.map((item, idx) => {
+        const lawObj = VOLUME_LAW_OPTIONS.find(o => o.value === item.volLaw) || VOLUME_LAW_OPTIONS[0];
+        const shortLaw = lawObj.label.split('(')[0].trim();
+        let centerTag = '<span class="text-xs text-slate-500">-</span>';
+        if (item.prevVol > 0 && item.curVol > 0) {
+          const pct = Math.round((item.curVol / item.prevVol) * 100);
+          centerTag = item.curVol >= item.prevVol * 0.5
+            ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-300">돌파 ${pct}%</span>`
+            : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300">미달 ${pct}%</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-400 w-5">${idx + 1}</span>
+                <span class="badge-${item.grade} text-[11px] font-extrabold px-2 py-0.5 rounded-md">${item.grade}</span>
+              </div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-semibold text-white text-sm">${escapeHtml(item.name)}</div>
+              <div class="text-[11px] text-desk-muted">${escapeHtml(item.theme || '-')} ${item.price ? `· ${item.price.toLocaleString('ko-KR')}원` : ''}</div>
+            </td>
+            <td class="py-3 px-4 text-center">
+              <span class="text-base font-extrabold text-white">${item.score}</span>
+              <span class="text-[11px] text-slate-400">점</span>
+            </td>
+            <td class="py-3 px-4 text-xs text-slate-200 font-medium">${shortLaw}</td>
+            <td class="py-3 px-4 text-center">${centerTag}</td>
+            <td class="py-3 px-4 text-xs text-desk-muted max-w-[220px] truncate" title="${escapeHtml(item.memo || '')}">${escapeHtml(item.memo || '-')}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <button type="button" data-load="${item.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-100 mr-1">불러오기</button>
+              <button type="button" data-del="${item.id}" class="px-2 py-1 rounded-lg border border-blue-500/30 hover:bg-blue-500/20 text-xs text-blue-300">삭제</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('[data-load]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const found = watchlist.find(w => w.id === btn.dataset.load);
+          if (found) {
+            applyFormData(found);
+            switchTab('screener');
+            showToast(`'${found.name}' 데이터를 진단기에 불러왔습니다.`);
+          }
+        });
+      });
+
+      tbody.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const found = watchlist.find(w => w.id === btn.dataset.del);
+          if (!found) return;
+          pendingDeleteId = found.id;
+          document.getElementById('confirmText').textContent = `'${found.name}' 항목을 삭제할까요?`;
+          const modal = document.getElementById('confirmModal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        });
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    // Export CSV / JSON
+    function exportCSV() {
+      const headers = ['종목명', '테마', '등급', '총점', '거래량법칙', '전일최대거래량(만주)', '금일거래량(만주)', '현재가(원)', '52주신저가(원)', '메모'];
+      const lines = [headers.join(',')];
+      watchlist.forEach(w => {
+        const lawObj = VOLUME_LAW_OPTIONS.find(o => o.value === w.volLaw) || VOLUME_LAW_OPTIONS[0];
+        const row = [
+          w.name, w.theme || '', w.grade, w.score, lawObj.label.split('(')[0].trim(),
+          w.prevVol ?? '', w.curVol ?? '', w.price ?? '', w.low52 ?? '', w.memo || ''
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`);
+        lines.push(row.join(','));
+      });
+      downloadBlob('\uFEFF' + lines.join('\n'), 'mjchart_watchlist.csv', 'text/csv;charset=utf-8;');
+      showToast('CSV 파일을 내보냈습니다.');
+    }
+
+    function exportJSON() {
+      downloadBlob(JSON.stringify(watchlist, null, 2), 'mjchart_watchlist.json', 'application/json');
+      showToast('JSON 백업 파일을 내보냈습니다.');
+    }
+
+    function downloadBlob(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // 6. RENDER: HANDBOOK
+    // =========================================================================
+    function renderHandbook() {
+      const q = document.getElementById('hbSearch').value.trim().toLowerCase();
+      const grid = document.getElementById('handbookGrid');
+
+      const filtered = HANDBOOK_DATA.filter(card => {
+        if (!q) return true;
+        return card.field.toLowerCase().includes(q) || card.items.some(it => it.toLowerCase().includes(q));
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="md:col-span-2 rounded-2xl border border-desk-border bg-desk-card p-8 text-center text-sm text-desk-muted">검색 결과가 없습니다.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(card => `
+        <article class="rounded-2xl border border-desk-border bg-desk-card p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-bold text-white">${card.field}</h3>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${card.color}">${card.badge}</span>
+            </div>
+            <ul class="space-y-2 text-xs sm:text-[13px] text-slate-200 leading-relaxed list-disc pl-4">
+              ${card.items.map(it => `<li>${it}</li>`).join('')}
+            </ul>
+          </div>
+          <div class="pt-3 border-t border-desk-border/70 flex flex-wrap gap-2">
+            ${card.sources.map(src => `
+              <a href="${src.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-lg border border-desk-border bg-slate-950 hover:border-red-500/60 px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:text-white transition">
+                <i data-lucide="play-circle" class="w-3.5 h-3.5 text-red-400"></i>${src.title}
+              </a>
+            `).join('')}
+          </div>
+        </article>
+      `).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 7. RENDER: ROUTINE & CALCULATORS
+    // =========================================================================
+    function renderRoutine() {
+      const list = document.getElementById('routineList');
+      let done = 0;
+      list.innerHTML = ROUTINE_ITEMS.map(item => {
+        const checked = !!routineState[item.id];
+        if (checked) done++;
+        return `
+          <label class="flex items-start gap-3 rounded-xl border ${checked ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-desk-border bg-slate-950/60'} p-3 cursor-pointer transition">
+            <input type="checkbox" data-routine="${item.id}" ${checked ? 'checked' : ''} class="mt-0.5 accent-emerald-500 h-4 w-4 rounded" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-amber-300">${item.time}</span>
+                <span class="text-xs sm:text-sm font-semibold ${checked ? 'line-through text-slate-400' : 'text-white'}">${item.title}</span>
+              </div>
+              <p class="text-[11px] text-desk-muted mt-0.5">${item.desc}</p>
+            </div>
+          </label>
+        `;
+      }).join('');
+
+      const pct = Math.round((done / ROUTINE_ITEMS.length) * 100);
+      document.getElementById('routineBar').style.width = `${pct}%`;
+
+      list.querySelectorAll('[data-routine]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          routineState[cb.dataset.routine] = cb.checked;
+          saveStorage(ROUTINE_KEY, routineState);
+          renderRoutine();
+        });
+      });
+    }
+
+    function updateCalculators() {
+      // Volume Center
+      const pv = parseFloat(document.getElementById('calcPrevVol').value) || 0;
+      const cv = parseFloat(document.getElementById('calcCurVol').value) || 0;
+      if (pv > 0) {
+        const center = Math.round(pv * 0.5);
+        const ratio = (cv / pv) * 100;
+        document.getElementById('calcCenterOut').textContent = `${center.toLocaleString('ko-KR')}주`;
+        document.getElementById('calcRatioOut').textContent = `${ratio.toFixed(1)}%`;
+        const j = document.getElementById('calcJudgeOut');
+        if (cv >= center) {
+          j.textContent = '중심선 돌파';
+          j.className = 'text-sm font-bold text-red-400 mt-0.5';
+        } else {
+          j.textContent = '중심선 미달';
+          j.className = 'text-sm font-bold text-blue-400 mt-0.5';
+        }
+      } else {
+        document.getElementById('calcCenterOut').textContent = '-';
+        document.getElementById('calcRatioOut').textContent = '-';
+        document.getElementById('calcJudgeOut').textContent = '-';
+      }
+
+      // Risk / Position
+      const entry = parseFloat(document.getElementById('riskEntry').value) || 0;
+      const stop = parseFloat(document.getElementById('riskStop').value) || 0;
+      const cap = parseFloat(document.getElementById('riskCapital').value) || 0;
+      if (entry > 0 && cap > 0) {
+        const qty = Math.floor(cap / entry);
+        document.getElementById('riskQtyOut').textContent = `${qty.toLocaleString('ko-KR')}주`;
+        document.getElementById('risk2xOut').textContent = `${(entry * 2).toLocaleString('ko-KR')}원`;
+        if (stop > 0) {
+          const pct = ((stop - entry) / entry) * 100;
+          const loss = (stop - entry) * qty;
+          document.getElementById('riskPctOut').textContent = `${pct.toFixed(1)}%`;
+          document.getElementById('riskLossOut').textContent = `${Math.round(loss).toLocaleString('ko-KR')}원`;
+        } else {
+          document.getElementById('riskPctOut').textContent = '-';
+          document.getElementById('riskLossOut').textContent = '-';
+        }
+      } else {
+        document.getElementById('riskQtyOut').textContent = '-';
+        document.getElementById('riskPctOut').textContent = '-';
+        document.getElementById('riskLossOut').textContent = '-';
+        document.getElementById('risk2xOut').textContent = '-';
+      }
+    }
+
+    // =========================================================================
+    // 8. TAB SWITCHING & INIT
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      ['screener', 'watchlist', 'handbook', 'routine'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+      if (tabName === 'screener') {
+        setTimeout(() => {
+          if (radarChart) radarChart.resize();
+          if (volumeSimChart) volumeSimChart.resize();
+        }, 40);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderRulesUI();
+      renderWatchlist();
+      renderHandbook();
+      renderRoutine();
+      updateCalculators();
+
+      // Default open with Preset 1 so dashboard is rich immediately
+      applyFormData(PRESETS.p1);
+
+      // Tab buttons
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Preset buttons
+      document.querySelectorAll('[data-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.dataset.preset];
+          if (p) {
+            applyFormData(p);
+            showToast(`'${p.name}' 프리셋을 불러왔습니다.`);
+          }
+        });
+      });
+
+      // Form events
+      ['inpPrevVol', 'inpCurVol', 'inpPrice', 'inpLow52'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateNumericStrip);
+      });
+      document.getElementById('btnResetForm').addEventListener('click', resetForm);
+      document.getElementById('btnSaveStock').addEventListener('click', saveCurrentStock);
+
+      // Watchlist events
+      document.getElementById('wlSearch').addEventListener('input', renderWatchlist);
+      document.getElementById('wlGradeFilter').addEventListener('change', renderWatchlist);
+      document.getElementById('wlSort').addEventListener('change', renderWatchlist);
+      document.getElementById('btnExportCSV').addEventListener('click', exportCSV);
+      document.getElementById('btnExportJSON').addEventListener('click', exportJSON);
+      document.getElementById('inpImportJSON').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!Array.isArray(parsed)) throw new Error('배열 형식 아님');
+            watchlist = parsed;
+            saveStorage(STORAGE_KEY, watchlist);
+            renderWatchlist();
+            showToast(`JSON에서 ${parsed.length}개 종목을 불러왔습니다.`);
+          } catch (err) {
+            showToast('유효한 JSON 백업 파일이 아닙니다.', true);
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Modal events
+      document.getElementById('confirmCancel').addEventListener('click', () => {
+        pendingDeleteId = null;
+        document.getElementById('confirmModal').classList.add('hidden');
+        document.getElementById('confirmModal').classList.remove('flex');
+      });
+      document.getElementById('confirmOk').addEventListener('click', () => {
+        if (pendingDeleteId) {
+          watchlist = watchlist.filter(w => w.id !== pendingDeleteId);
+          saveStorage(STORAGE_KEY, watchlist);
+          renderWatchlist();
+          showToast('종목을 삭제했습니다.');
+        }
+        pendingDeleteId = null;
+        document.getElementById('confirmModal').classList.add('hidden');
+        document.getElementById('confirmModal').classList.remove('flex');
+      });
+
+      // Handbook search
+      document.getElementById('hbSearch').addEventListener('input', renderHandbook);
+
+      // Routine & Calculators
+      document.getElementById('btnResetRoutine').addEventListener('click', () => {
+        routineState = {};
+        saveStorage(ROUTINE_KEY, routineState);
+        renderRoutine();
+        showToast('루틴 체크를 초기화했습니다.');
+      });
+      ['calcPrevVol', 'calcCurVol', 'riskEntry', 'riskStop', 'riskCapital'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateCalculators);
+      });
+
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
