@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-매집차트 법칙별 종목 자동 스캐너 (KOSPI / KOSDAQ 일봉 기준)
+초절정 매집차트 법칙별 종목 자동 스캐너 (KOSPI / KOSDAQ 일봉 기준)
 - 데이터 출처: 네이버 증권 공개 시세 API (KRX 로그인 / API 키 불필요)
   1) 종목 목록: https://m.stock.naver.com/api/stocks/marketValue/{KOSPI|KOSDAQ}
   2) 일봉 OHLCV: https://fchart.stock.naver.com/sise.nhn (수정주가 기준 최근 520거래일)
@@ -79,6 +79,35 @@ RULE_PTS = {
 }
 VOL_LAW_PTS = {"none": 0, "law1": 10, "law2": 8, "law3": 7, "law4": 6, "law5": 5, "combo": 10}
 
+# 핵심 5대 카테고리 단순화 분류 (당일 상승 가능성 중심)
+CORE_GROUPS = [
+    {"id": "breakout", "name": "1. 돌파·복합 (최우선)", "desc": "복합 거래량 법칙 · 중심선(50%) 돌파 · 대박라인 돌파", "lawIds": ["combo", "v_center", "v_daebak"], "warn": False},
+    {"id": "pullback", "name": "2. 1·2·3일 눌림 돌파", "desc": "아일랜드 갭 · 1~4일+ 조정 후 중심선 재돌파", "lawIds": ["law1", "law2", "law3", "law4", "law5"], "warn": False},
+    {"id": "ma_support", "name": "3. 바닥·이평선 지지", "desc": "10일선 · 240일선 · 480일선 · 5/20일선 · 52주 바닥", "lawIds": ["m_10", "m_240", "m_480", "m_5_20", "b_low52"], "warn": False},
+    {"id": "pattern_limit", "name": "4. 첫 상한가·패턴", "desc": "첫 상한가 · 양봉 역망치 · 복합 패턴 · 도찌 · 저점상승", "lawIds": ["l_first", "p_hammer", "p_combo", "p_123", "p_doji", "p_low_up"], "warn": False},
+    {"id": "warning", "name": "5. 주의·제외 경고", "desc": "10일선 이탈 · 고점 윗꼬리 음봉 · 계단식 과열", "lawIds": ["m_10_break", "p_ddong", "v_stair_warn"], "warn": True},
+]
+
+# 당일 상승 가능성 핵심 가중치
+RISE_LAW_PTS = {
+    "v_center": 15, "combo": 15, "law1": 12, "law2": 10, "law3": 8, "law4": 6, "law5": 4,
+    "v_daebak": 10, "l_first": 12, "m_10": 8, "m_240": 8, "m_5_20": 5, "m_480": 3,
+    "p_hammer": 8, "p_combo": 8, "p_123": 5, "p_doji": 3, "p_low_up": 3,
+    "m_10_break": -18, "p_ddong": -15, "v_stair_warn": -12,
+}
+
+NEWS_POS_KEYWORDS = (
+    "수주", "계약", "특허", "임상", "FDA", "상한가", "급등", "호실적", "흑자", "실적",
+    "신고가", "AI", "로봇", "원전", "방산", "반도체", "2차전지", "인수", "합병",
+    "공급", "투자", "정부", "국책", "독점", "돌파", "승인", "허가", "매출", "성장",
+)
+NEWS_NEG_KEYWORDS = (
+    "유상증자", "전환사채", "CB", "BW", "감자", "관리종목", "상장폐지", "적자",
+    "횡령", "배임", "거래정지", "불성실", "투자위험", "투자경고", "급락", "압수수색",
+)
+NEWS_SHORTLIST_SIZE = 50      # 뉴스 조회 상위 후보 수 (빠른 실행용)
+TOP_CANDIDATES_COUNT = 30     # 아침 8시 전 TOP 후보 저장 수
+
 
 def parse_number(raw: Any) -> float:
     if raw is None:
@@ -154,6 +183,67 @@ def fetch_ohlcv(ticker: str, count: int = OHLCV_COUNT) -> pd.DataFrame:
     resp = requests.get(url, headers=HEADERS, timeout=12)
     resp.raise_for_status()
     return parse_fchart_xml(resp.text)
+
+
+def score_news_items(items: List[Dict[str, str]]) -> Tuple[int, List[str]]:
+    pos_hits: List[str] = []
+    neg_hits: List[str] = []
+    for it in items:
+        title = it.get("title", "")
+        for kw in NEWS_POS_KEYWORDS:
+            if kw in title and kw not in pos_hits:
+                pos_hits.append(kw)
+        for kw in NEWS_NEG_KEYWORDS:
+            if kw in title and kw not in neg_hits:
+                neg_hits.append(kw)
+    score = min(12, len(pos_hits) * 4) - min(16, len(neg_hits) * 8)
+    hits = [f"+{k}" for k in pos_hits[:4]] + [f"-{k}" for k in neg_hits[:3]]
+    return score, hits
+
+
+def fetch_stock_news(ticker: str, page_size: int = 3) -> List[Dict[str, str]]:
+    """네이버 증권 공개 뉴스 JSON API 조회 (로그인·키 불필요)"""
+    url = f"https://m.stock.naver.com/api/news/stock/{ticker}?pageSize={page_size}&page=1"
+    resp = requests.get(url, headers=HEADERS, timeout=8)
+    resp.raise_for_status()
+    raw = resp.json()
+    # 응답 구조가 리스트([{"items": [...]}]) 또는 딕셔너리일 수 있어 유연하게 파싱
+    articles = []
+    if isinstance(raw, list):
+        for group in raw:
+            if isinstance(group, dict) and isinstance(group.get("items"), list):
+                articles.extend(group["items"])
+            elif isinstance(group, dict) and group.get("title"):
+                articles.append(group)
+    elif isinstance(raw, dict):
+        if isinstance(raw.get("items"), list):
+            articles.extend(raw["items"])
+        elif isinstance(raw.get("result"), list):
+            articles.extend(raw["result"])
+
+    out: List[Dict[str, str]] = []
+    seen_titles = set()
+    for a in articles:
+        title = str(a.get("title") or a.get("tit") or "").strip()
+        if not title or title in seen_titles:
+            continue
+        seen_titles.add(title)
+        office = str(a.get("officeName") or a.get("ohnm") or "").strip()
+        dt_raw = str(a.get("datetime") or a.get("dt") or "").strip()
+        if len(dt_raw) >= 12 and dt_raw[:12].isdigit():
+            dt_fmt = f"{dt_raw[4:6]}/{dt_raw[6:8]} {dt_raw[8:10]}:{dt_raw[10:12]}"
+        else:
+            dt_fmt = dt_raw[:12]
+        oid = str(a.get("officeId") or a.get("oid") or "").strip()
+        aid = str(a.get("articleId") or a.get("aid") or "").strip()
+        if oid and aid:
+            link = f"https://n.news.naver.com/mnews/article/{oid}/{aid}"
+        else:
+            link = f"https://m.stock.naver.com/domestic/stock/{ticker}/news"
+        out.append({"title": title, "office": office, "time": dt_fmt, "url": link})
+        if len(out) >= page_size:
+            break
+    return out
 
 
 def is_inverted_hammer(o: float, h: float, l: float, c: float) -> bool:
@@ -380,6 +470,15 @@ def analyze_stock(ticker: str, name: str, market: str, df: pd.DataFrame) -> Dict
     score = VOL_LAW_PTS.get(primary_law, 0) + sum(RULE_PTS.get(rid, 0) for rid in matched)
     score = max(0, min(100, score))
     grade = "A" if score >= 50 else ("B" if score >= 35 else "C")
+
+    rise_score = sum(RISE_LAW_PTS.get(rid, 0) for rid in matched)
+    if chg_pct >= 2.0 and chg_pct <= 29.8 and "v_center" in matched:
+        rise_score += 4
+    if trading_val_eok >= 100.0:
+        rise_score += 4
+    elif trading_val_eok >= 30.0:
+        rise_score += 2
+    rise_score = max(0, min(100, rise_score))
     diag_checks = [rid for rid in matched if rid in RULE_PTS]
 
     trade_date_raw = str(df["날짜"].iloc[-1])
@@ -439,6 +538,10 @@ def analyze_stock(ticker: str, name: str, market: str, df: pd.DataFrame) -> Dict
         "checks": diag_checks,
         "autoScore": score,
         "autoGrade": grade,
+        "riseScore": rise_score,
+        "newsScore": 0,
+        "newsHits": [],
+        "news": [],
         "_chart": chart_info,
     }
 
@@ -469,6 +572,7 @@ def main() -> None:
     latest_trade_date = ""
 
     charts_pool: Dict[str, Dict[str, Any]] = {}
+    all_matched_stocks: List[Dict[str, Any]] = []
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as ex:
         futures = [ex.submit(worker, c) for c in candidates]
         for idx, fut in enumerate(as_completed(futures), 1):
@@ -480,6 +584,8 @@ def main() -> None:
                     charts_pool[res["ticker"]] = chart_obj
                 if res.get("tradeDate", "") > latest_trade_date:
                     latest_trade_date = res["tradeDate"]
+                if res.get("laws"):
+                    all_matched_stocks.append(res)
                 for lid in res["laws"]:
                     if lid in by_law:
                         by_law[lid].append(res)
@@ -489,12 +595,43 @@ def main() -> None:
     if analyzed_count == 0:
         raise RuntimeError("유효한 일봉 데이터를 한 건도 분석하지 못했습니다.")
 
+    # 아침 8시 전 TOP 후보: 경고 없는 종목 중 상승 점수·거래대금 상위 50개에 뉴스 조회
+    shortlist = [
+        s for s in all_matched_stocks
+        if "m_10_break" not in s["laws"] and "p_ddong" not in s["laws"] and s["riseScore"] >= 15
+    ]
+    shortlist.sort(key=lambda x: (x["riseScore"], x["tradingValEok"]), reverse=True)
+    shortlist = shortlist[:NEWS_SHORTLIST_SIZE]
+
+    print(f"[INFO] 상위 후보 {len(shortlist)}개 최신 뉴스 수집 중...")
+    def _news_worker(stk: Dict[str, Any]) -> Tuple[str, List[Dict[str, str]]]:
+        try:
+            return stk["ticker"], fetch_stock_news(stk["ticker"], page_size=3)
+        except Exception:
+            return stk["ticker"], []
+
+    news_map: Dict[str, List[Dict[str, str]]] = {}
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        for t, items in ex.map(_news_worker, shortlist):
+            news_map[t] = items
+
+    for s in shortlist:
+        items = news_map.get(s["ticker"], [])
+        n_score, n_hits = score_news_items(items)
+        s["news"] = items
+        s["newsScore"] = n_score
+        s["newsHits"] = n_hits
+        s["riseScore"] = max(0, min(100, s["riseScore"] + n_score))
+
+    shortlist.sort(key=lambda x: (x["riseScore"], x["tradingValEok"]), reverse=True)
+    top_candidates = shortlist[:TOP_CANDIDATES_COUNT]
+
     law_results = {}
-    used_tickers = set()
+    used_tickers = {s["ticker"] for s in top_candidates}
     for law in LAW_CATALOG:
         lid = law["id"]
         items = by_law[lid]
-        items.sort(key=lambda x: (x["autoScore"], x["tradingValEok"]), reverse=True)
+        items.sort(key=lambda x: (x["riseScore"], x["autoScore"], x["tradingValEok"]), reverse=True)
         top_items = items[:MAX_STOCKS_PER_LAW]
         for s in top_items:
             used_tickers.add(s["ticker"])
@@ -514,8 +651,10 @@ def main() -> None:
         "scannedCount": analyzed_count,
         "minTradingValEok": MIN_TRADING_VALUE_EOK,
         "chartDays": CHART_DAYS,
-        "source": "Naver Finance 공개 일봉(수정주가) 기준",
-        "note": "일봉·거래량 기반 자동 스캔 결과입니다. 실시간 호가창, 0110 순간체결량, 장전 수량, 재료는 종목 진단기에서 직접 체크하세요.",
+        "source": "Naver Finance 공개 일봉(수정주가) + 종목 뉴스 API 기준",
+        "note": "일봉·거래량·뉴스 키워드 기반 자동 스캔 결과입니다. 실시간 호가창, 0110 순간체결량, 장전 수량은 종목 진단기에서 직접 체크하세요.",
+        "coreGroups": CORE_GROUPS,
+        "topCandidates": top_candidates,
         "laws": law_results,
         "charts": charts_used,
     }
