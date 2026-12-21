@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-초절정 매집차트 법칙별 종목 자동 스캐너 (KOSPI / KOSDAQ 일봉 기준)
+매집차트 법칙별 종목 자동 스캐너 (KOSPI / KOSDAQ 일봉 기준)
 - 데이터 출처: 네이버 증권 공개 시세 API (KRX 로그인 / API 키 불필요)
   1) 종목 목록: https://m.stock.naver.com/api/stocks/marketValue/{KOSPI|KOSDAQ}
   2) 일봉 OHLCV: https://fchart.stock.naver.com/sise.nhn (수정주가 기준 최근 520거래일)
@@ -31,6 +31,7 @@ MIN_TRADING_VALUE_EOK = 5.0   # 최소 거래대금 5억 원 (거래 없는 동�
 MAX_STOCKS_PER_LAW = 60       # 법칙당 저장 최대 종목 수 (자동점수·거래대금순)
 MAX_SCAN_PER_MARKET = 600     # 시장당 시가총액 상위 탐색 한도 (빠른 GitHub Actions 실행용)
 OHLCV_COUNT = 520             # 480일선 계산용 최근 거래일 수
+CHART_DAYS = 60               # 웹앱 차트 표시용 최근 거래일 수
 MAX_WORKERS = 10              # 병렬 조회 스레드 수
 
 HEADERS = {
@@ -388,6 +389,34 @@ def analyze_stock(ticker: str, name: str, market: str, df: pd.DataFrame) -> Dict
         else trade_date_raw
     )
 
+    def _ma_int(val: float) -> int | None:
+        return None if np.isnan(val) else int(round(val))
+
+    # 최근 60거래일 차트 캔들 데이터 (중복 저장 방지를 위해 별도 charts 맵에 저장)
+    tail_df = df.iloc[-CHART_DAYS:]
+    candles = []
+    for row in tail_df.itertuples(index=False):
+        d_raw = str(row.날짜)
+        d_fmt = f"{d_raw[:4]}-{d_raw[4:6]}-{d_raw[6:8]}" if len(d_raw) == 8 else d_raw
+        candles.append([
+            d_fmt,
+            int(round(float(row.시가))),
+            int(round(float(row.고가))),
+            int(round(float(row.저가))),
+            int(round(float(row.종가))),
+            int(round(float(row.거래량))),
+        ])
+
+    chart_info = {
+        "candles": candles,
+        "ma5": _ma_int(ma5),
+        "ma10": _ma_int(ma10),
+        "ma20": _ma_int(ma20),
+        "ma240": _ma_int(ma240),
+        "ma480": _ma_int(ma480),
+        "prevMaxVol": int(round(vinfo["prev_max_vol"])),
+    }
+
     return {
         "ticker": ticker,
         "name": name,
@@ -400,11 +429,17 @@ def analyze_stock(ticker: str, name: str, market: str, df: pd.DataFrame) -> Dict
         "centerRatio": round((cur_vol / vinfo["prev_max_vol"]) * 100.0, 1) if vinfo["prev_max_vol"] > 0 else 0.0,
         "tradingValEok": round(trading_val_eok, 1),
         "low52": int(round(low52)),
+        "ma5": _ma_int(ma5),
+        "ma10": _ma_int(ma10),
+        "ma20": _ma_int(ma20),
+        "ma240": _ma_int(ma240),
+        "ma480": _ma_int(ma480),
         "volLaw": primary_law,
         "laws": sorted(matched),
         "checks": diag_checks,
         "autoScore": score,
         "autoGrade": grade,
+        "_chart": chart_info,
     }
 
 
@@ -433,12 +468,16 @@ def main() -> None:
     analyzed_count = 0
     latest_trade_date = ""
 
+    charts_pool: Dict[str, Dict[str, Any]] = {}
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as ex:
         futures = [ex.submit(worker, c) for c in candidates]
         for idx, fut in enumerate(as_completed(futures), 1):
             res = fut.result()
             if res is not None:
                 analyzed_count += 1
+                chart_obj = res.pop("_chart", None)
+                if chart_obj and res.get("laws"):
+                    charts_pool[res["ticker"]] = chart_obj
                 if res.get("tradeDate", "") > latest_trade_date:
                     latest_trade_date = res["tradeDate"]
                 for lid in res["laws"]:
@@ -451,15 +490,22 @@ def main() -> None:
         raise RuntimeError("유효한 일봉 데이터를 한 건도 분석하지 못했습니다.")
 
     law_results = {}
+    used_tickers = set()
     for law in LAW_CATALOG:
         lid = law["id"]
         items = by_law[lid]
         items.sort(key=lambda x: (x["autoScore"], x["tradingValEok"]), reverse=True)
+        top_items = items[:MAX_STOCKS_PER_LAW]
+        for s in top_items:
+            used_tickers.add(s["ticker"])
         law_results[lid] = {
             **law,
             "count": len(items),
-            "stocks": items[:MAX_STOCKS_PER_LAW],
+            "stocks": top_items,
         }
+
+    # 결과 목록에 실제로 포함된 종목의 차트만 저장해 JSON 용량 최적화
+    charts_used = {t: charts_pool[t] for t in used_tickers if t in charts_pool}
 
     kst = timezone(timedelta(hours=9))
     payload = {
@@ -467,12 +513,14 @@ def main() -> None:
         "tradeDate": latest_trade_date or datetime.now(kst).strftime("%Y-%m-%d"),
         "scannedCount": analyzed_count,
         "minTradingValEok": MIN_TRADING_VALUE_EOK,
+        "chartDays": CHART_DAYS,
         "source": "Naver Finance 공개 일봉(수정주가) 기준",
         "note": "일봉·거래량 기반 자동 스캔 결과입니다. 실시간 호가창, 0110 순간체결량, 장전 수량, 재료는 종목 진단기에서 직접 체크하세요.",
         "laws": law_results,
+        "charts": charts_used,
     }
 
-    OUTPUT_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    OUTPUT_PATH.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"[DONE] 저장 완료: {OUTPUT_PATH} (기준일 {payload['tradeDate']}, 분석 {analyzed_count}종목)")
 
 
