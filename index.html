@@ -195,7 +195,7 @@
               <i data-lucide="sunrise" class="w-4 h-4 text-amber-400"></i>아침 8시 전 선정 · 당일 상승 유력 TOP 후보
               <span id="morningTopCount" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">0종목</span>
             </h3>
-            <p class="text-[11px] text-desk-muted mt-0.5">핵심 매집법칙 + 거래량 중심선(50%) 돌파 + 최신 뉴스 모멘텀(경고 종목 제외) 종합 순위 · 행에 마우스를 올리면 차트가 뜹니다.</p>
+            <p class="text-[11px] text-desk-muted mt-0.5">핵심 매집법칙 + 거래량 중심선(50%) 돌파 + 최신 뉴스 모멘텀(경고 종목 제외) 종합 순위 · 종목 행을 두 번 클릭(더블클릭)하면 차트가 뜹니다.</p>
           </div>
           <span class="text-[11px] text-amber-200/90 font-medium shrink-0">드래그해서 관심종목으로 이동 가능</span>
         </div>
@@ -2423,9 +2423,10 @@
           tr.classList.remove('opacity-50');
           dragPayloadTicker = null;
         });
-        tr.addEventListener('mouseenter', e => showHoverChart(stk, e.clientX, e.clientY));
-        tr.addEventListener('mousemove', e => showHoverChart(stk, e.clientX, e.clientY));
-        tr.addEventListener('mouseleave', hideHoverChart);
+        tr.addEventListener('dblclick', () => {
+          hideHoverChart();
+          openChartModal(stk);
+        });
       });
 
       tbody.querySelectorAll('[data-scan-watch]').forEach(btn => {
