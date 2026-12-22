@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -244,6 +245,54 @@ def fetch_stock_news(ticker: str, page_size: int = 3) -> List[Dict[str, str]]:
         if len(out) >= page_size:
             break
     return out
+
+
+def fetch_krx_official_snapshot(auth_key: str) -> Tuple[str, Dict[str, Dict[str, Any]]]:
+    """KRX Open API(AUTH_KEY)로 최신 영업일 KOSPI/KOSDAQ 공식 일별매매정보 조회 (실패 시 안전 폴백)"""
+    if not auth_key:
+        return "", {}
+    base = "https://data-dbg.krx.co.kr/svc/apis/sto"
+    headers = {"AUTH_KEY": auth_key, "Accept": "application/json"}
+    kst = timezone(timedelta(hours=9))
+    today = datetime.now(kst).date()
+
+    def _get(endpoint: str, bas_dd: str) -> List[Dict[str, Any]]:
+        r = requests.get(f"{base}/{endpoint}", headers=headers, params={"basDd": bas_dd}, timeout=20)
+        r.raise_for_status()
+        return (r.json() or {}).get("OutBlock_1") or []
+
+    for offset in range(0, 10):
+        d = today - timedelta(days=offset)
+        if d.weekday() >= 5:
+            continue
+        bas_dd = d.strftime("%Y%m%d")
+        try:
+            kospi = _get("stk_bydd_trd", bas_dd)
+            if not kospi:
+                continue
+            kosdaq = _get("ksq_bydd_trd", bas_dd)
+        except Exception as e:
+            print(f"[WARN] KRX Open API 조회 실패({bas_dd}): {e}", file=sys.stderr)
+            return "", {}
+
+        mapping: Dict[str, Dict[str, Any]] = {}
+        for row in kospi + kosdaq:
+            raw_cd = str(row.get("ISU_SRT_CD") or row.get("ISU_CD") or "").strip()
+            code = raw_cd[-6:] if len(raw_cd) >= 6 else raw_cd
+            if not code:
+                continue
+            close_p = parse_number(row.get("TDD_CLSPRC"))
+            if close_p <= 0:
+                continue
+            mapping[code] = {
+                "close": int(round(close_p)),
+                "chgPct": round(parse_number(row.get("FLUC_RT")), 2),
+                "volume": int(round(parse_number(row.get("ACC_TRDVOL")))),
+                "tradingValEok": round(parse_number(row.get("ACC_TRDVAL")) / 100_000_000.0, 1),
+            }
+        if mapping:
+            return d.strftime("%Y-%m-%d"), mapping
+    return "", {}
 
 
 def is_inverted_hammer(o: float, h: float, l: float, c: float) -> bool:
@@ -557,6 +606,15 @@ def worker(item: Tuple[str, str, str]) -> Dict[str, Any] | None:
 
 def main() -> None:
     session = requests.Session()
+    krx_key = os.environ.get("KRX_AUTH_KEY", "").strip()
+    krx_date, krx_map = ("", {})
+    if krx_key:
+        print("[INFO] KRX_AUTH_KEY 감지 -> KRX 공식 일별매매정보 조회 중...")
+        krx_date, krx_map = fetch_krx_official_snapshot(krx_key)
+        if krx_map:
+            print(f"[INFO] KRX 공식 확정 데이터 확보: 기준일 {krx_date}, {len(krx_map)}종목")
+        else:
+            print("[WARN] KRX 응답 없음/오류 -> 네이버 증권 일봉 단독으로 계속 진행합니다.")
     candidates: List[Tuple[str, str, str]] = []
     for market in ("KOSPI", "KOSDAQ"):
         found = fetch_stock_list(market, session)
@@ -579,6 +637,16 @@ def main() -> None:
             res = fut.result()
             if res is not None:
                 analyzed_count += 1
+                krx_item = krx_map.get(res["ticker"]) if krx_map else None
+                if krx_item:
+                    res["krxVerified"] = True
+                    res["krxDate"] = krx_date
+                    if res.get("tradeDate") == krx_date:
+                        res["price"] = krx_item["close"]
+                        res["chgPct"] = krx_item["chgPct"]
+                        res["tradingValEok"] = krx_item["tradingValEok"]
+                else:
+                    res["krxVerified"] = False
                 chart_obj = res.pop("_chart", None)
                 if chart_obj and res.get("laws"):
                     charts_pool[res["ticker"]] = chart_obj
@@ -651,7 +719,12 @@ def main() -> None:
         "scannedCount": analyzed_count,
         "minTradingValEok": MIN_TRADING_VALUE_EOK,
         "chartDays": CHART_DAYS,
-        "source": "Naver Finance 공개 일봉(수정주가) + 종목 뉴스 API 기준",
+        "source": (
+            f"KRX 공식 일별매매정보({krx_date}) + Naver Finance(60일 차트·뉴스) 하이브리드"
+            if krx_map else "Naver Finance 공개 일봉(수정주가) + 종목 뉴스 API 기준"
+        ),
+        "krxEnabled": bool(krx_map),
+        "krxDate": krx_date or None,
         "note": "일봉·거래량·뉴스 키워드 기반 자동 스캔 결과입니다. 실시간 호가창, 0110 순간체결량, 장전 수량은 종목 진단기에서 직접 체크하세요.",
         "coreGroups": CORE_GROUPS,
         "topCandidates": top_candidates,
