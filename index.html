@@ -195,7 +195,7 @@
               <i data-lucide="sunrise" class="w-4 h-4 text-amber-400"></i>아침 8시 전 선정 · 당일 상승 유력 TOP 후보
               <span id="morningTopCount" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">0종목</span>
             </h3>
-            <p class="text-[11px] text-desk-muted mt-0.5">핵심 매집법칙 + 거래량 중심선(50%) 돌파 + 최신 뉴스 모멘텀(경고 종목 제외) 종합 순위 · 종목 행을 두 번 클릭(더블클릭)하면 차트가 뜹니다.</p>
+            <p class="text-[11px] text-desk-muted mt-0.5">핵심 매집법칙 + 거래량 중심선(50%) 돌파 + 최신 뉴스 모멘텀(경고 종목 제외) 종합 순위 · 마우스를 올리면 차트 미리보기, 두 번 클릭(더블클릭)하면 상세 차트가 열립니다.</p>
           </div>
           <span class="text-[11px] text-amber-200/90 font-medium shrink-0">드래그해서 관심종목으로 이동 가능</span>
         </div>
@@ -1026,7 +1026,7 @@
     </div>
     <p id="hcFooter" class="text-[10px] text-desk-muted mt-1.5 flex items-center justify-between">
       <span>60일 일봉 · 5/10/20/240일선</span>
-      <span class="text-amber-300">클릭 시 상세 차트</span>
+      <span class="text-amber-300">두 번 클릭 시 상세 차트 열림</span>
     </p>
   </div>
 
@@ -2388,7 +2388,7 @@
 
       if (chartObj && Array.isArray(chartObj.candles) && chartObj.candles.length > 0) {
         drawCandleChart('hoverCandleCanvas', null, chartObj, { 5: true, 10: true, 20: true, 240: true });
-        document.getElementById('hcFooter').innerHTML = '<span>60일 일봉 · 5/10/20/240일선</span><span class="text-amber-300">클릭 시 상세 차트</span>';
+        document.getElementById('hcFooter').innerHTML = '<span>60일 일봉 · 5/10/20/240일선</span><span class="text-amber-300">두 번 클릭 시 상세 차트 열림</span>';
       } else {
         const cvs = document.getElementById('hoverCandleCanvas');
         const ctx = cvs.getContext('2d');
@@ -2396,7 +2396,7 @@
         ctx.fillStyle = '#070b15'; ctx.fillRect(0, 0, 290, 168);
         ctx.fillStyle = '#94a3b8'; ctx.font = '11px Pretendard, sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('새 scanner.py 실행 후 차트가 표시됩니다', 145, 86);
-        document.getElementById('hcFooter').innerHTML = '<span>캔들 데이터 없음</span><span class="text-amber-300">클릭 시 네이버 차트</span>';
+        document.getElementById('hcFooter').innerHTML = '<span>캔들 데이터 없음</span><span class="text-amber-300">두 번 클릭 시 상세 차트 열림</span>';
       }
     }
 
@@ -2423,6 +2423,9 @@
           tr.classList.remove('opacity-50');
           dragPayloadTicker = null;
         });
+        tr.addEventListener('mouseenter', e => showHoverChart(stk, e.clientX, e.clientY));
+        tr.addEventListener('mousemove', e => showHoverChart(stk, e.clientX, e.clientY));
+        tr.addEventListener('mouseleave', hideHoverChart);
         tr.addEventListener('dblclick', () => {
           hideHoverChart();
           openChartModal(stk);
