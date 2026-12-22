@@ -127,6 +127,9 @@
         <button data-tab="handbook" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap">
           <i data-lucide="book-open" class="w-4 h-4"></i><span>법칙 백과</span>
         </button>
+        <button data-tab="macro" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap">
+          <i data-lucide="egg" class="w-4 h-4 text-sky-400"></i><span>경기·달걀</span>
+        </button>
         <button data-tab="routine" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap">
           <i data-lucide="calculator" class="w-4 h-4"></i><span>장전·계산기</span>
         </button>
@@ -387,6 +390,9 @@
             <span id="issueLiveDot" class="h-2 w-2 rounded-full bg-slate-400"></span>
             <span id="issueLiveLabel">이슈 실시간 OFF</span>
           </button>
+          <button type="button" id="btnIssueInvestor" class="px-3 py-2 rounded-xl border border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 text-xs font-bold text-sky-200 inline-flex items-center gap-1.5 transition">
+            <i data-lucide="users" class="w-3.5 h-3.5"></i>수급 확인(외인·기관)
+          </button>
           <button type="button" id="btnIssueRefresh" class="px-3 py-2 rounded-xl border border-desk-border bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 transition">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>새로고침
           </button>
@@ -394,16 +400,39 @@
       </div>
 
       <!-- Filters -->
-      <div class="rounded-2xl border border-desk-border bg-desk-card p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-1.5" id="issueMarketBtns">
-          <button type="button" data-imarket="000" class="issue-mkt-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-red-500/60 bg-red-500/20 text-red-100">전체</button>
-          <button type="button" data-imarket="001" class="issue-mkt-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800">KOSPI</button>
-          <button type="button" data-imarket="101" class="issue-mkt-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800">KOSDAQ</button>
+      <div class="rounded-2xl border border-desk-border bg-desk-card p-3.5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5" id="issueSourceBtns">
+            <button type="button" data-isource="upper" class="issue-src-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-red-500/60 bg-red-500/20 text-red-100">등락률 상위 (ka10027)</button>
+            <button type="button" data-isource="qty" class="issue-src-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800">거래량 급증 (ka10023)</button>
+            <button type="button" data-isource="val" class="issue-src-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800">거래대금 상위 (ka10032)</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" id="issueMarketBtns">
+            <button type="button" data-imarket="000" class="issue-mkt-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-sky-500/60 bg-sky-500/20 text-sky-100">전체</button>
+            <button type="button" data-imarket="001" class="issue-mkt-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800">KOSPI</button>
+            <button type="button" data-imarket="101" class="issue-mkt-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800">KOSDAQ</button>
+          </div>
         </div>
-        <div class="flex flex-wrap items-center gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-3 text-xs pt-2 border-t border-desk-border/60">
           <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-200 select-none">
             <input type="checkbox" id="issueOnlyOutside" checked class="accent-red-500 rounded" />
-            <span>매집법칙 외 종목만 보기</span>
+            <span>매집법칙 외 종목만</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-amber-200 select-none">
+            <input type="checkbox" id="issueOnlyNoNews" class="accent-amber-500 rounded" />
+            <span>무뉴스 급등·폭발만</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-purple-200 select-none" title="40일 박스권(35% 이내) 또는 240/480일선 부근 + 최근 15일 윗꼬리 매집봉">
+            <input type="checkbox" id="issueOnlyHammer" class="accent-purple-500 rounded" />
+            <span>장기횡보·매집봉만</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-emerald-200 select-none" title="최근 30일 내 평균 2.2배 이상 거래량 폭발 후 중심선 지지·거래량 감소">
+            <input type="checkbox" id="issueOnlyDigest" class="accent-emerald-500 rounded" />
+            <span>대량거래·매물소화만</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-sky-200 select-none" title="ka10059 수급 확인 후 외인·기관·기타법인 2일+ 연속 순매수 또는 쌍끌이">
+            <input type="checkbox" id="issueOnlyStreak" class="accent-sky-500 rounded" />
+            <span>연속 순매수만</span>
           </label>
           <label class="inline-flex items-center gap-1.5 text-desk-muted">
             <span>최소 등락률</span>
@@ -415,9 +444,39 @@
               <option value="15">+15% 이상</option>
             </select>
           </label>
-          <input id="issueSearchInput" type="search" placeholder="종목명·뉴스 키워드 검색" class="rounded-lg border border-desk-border bg-slate-900 px-2.5 py-1 text-xs text-slate-100 placeholder:text-slate-500 w-44" />
+          <input id="issueSearchInput" type="search" placeholder="종목명·뉴스 키워드 검색" class="rounded-lg border border-desk-border bg-slate-900 px-2.5 py-1 text-xs text-slate-100 placeholder:text-slate-500 w-44 ml-auto" />
         </div>
       </div>
+
+      <!-- Collapsible Risk Checklist -->
+      <details class="rounded-2xl border border-desk-border bg-desk-card p-3.5 group">
+        <summary class="cursor-pointer flex items-center justify-between text-xs sm:text-sm font-bold text-slate-100 list-none select-none">
+          <span class="flex items-center gap-2"><i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>작전주·이상 수급 리스크 체크리스트 (진입 전 필수 확인)</span>
+          <span id="riskScoreBadge" class="rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200">위험 항목 0 / 5 · 정상</span>
+        </summary>
+        <div class="mt-3 pt-3 border-t border-desk-border/60 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-xs text-slate-200">
+          <label class="flex items-start gap-2 rounded-xl border border-desk-border/70 bg-slate-950/60 p-2.5 cursor-pointer hover:bg-slate-900">
+            <input type="checkbox" class="risk-chk accent-red-500 mt-0.5" />
+            <span><b>CB·BW·유상증자 공시</b><br/><span class="text-[11px] text-desk-muted">전환가 하향·물량 출회 리스크</span></span>
+          </label>
+          <label class="flex items-start gap-2 rounded-xl border border-desk-border/70 bg-slate-950/60 p-2.5 cursor-pointer hover:bg-slate-900">
+            <input type="checkbox" class="risk-chk accent-red-500 mt-0.5" />
+            <span><b>투자주의·경고·단기과열</b><br/><span class="text-[11px] text-desk-muted">지정 시 변동성 확대·거래정지 주의</span></span>
+          </label>
+          <label class="flex items-start gap-2 rounded-xl border border-desk-border/70 bg-slate-950/60 p-2.5 cursor-pointer hover:bg-slate-900">
+            <input type="checkbox" class="risk-chk accent-red-500 mt-0.5" />
+            <span><b>최대주주 변경·연속 적자</b><br/><span class="text-[11px] text-desk-muted">자본잠식·관리종목 지정 우려</span></span>
+          </label>
+          <label class="flex items-start gap-2 rounded-xl border border-desk-border/70 bg-slate-950/60 p-2.5 cursor-pointer hover:bg-slate-900">
+            <input type="checkbox" class="risk-chk accent-red-500 mt-0.5" />
+            <span><b>유통주식수 극소·품절주</b><br/><span class="text-[11px] text-desk-muted">호가 공백으로 급락 시 매도 어려움</span></span>
+          </label>
+          <label class="flex items-start gap-2 rounded-xl border border-desk-border/70 bg-slate-950/60 p-2.5 cursor-pointer hover:bg-slate-900">
+            <input type="checkbox" class="risk-chk accent-red-500 mt-0.5" />
+            <span><b>무뉴스 거래량 폭발</b><br/><span class="text-[11px] text-desk-muted">확인되지 않은 재료·선취매 가능성</span></span>
+          </label>
+        </div>
+      </details>
 
       <!-- Connection / Empty Banner -->
       <div id="issueBanner" class="hidden rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-100 leading-relaxed">
@@ -731,6 +790,146 @@
     </section>
 
     <!-- TAB 4: PRE-MARKET ORDER BOOK, 3-3-4 CALCULATOR & ROUTINE -->
+    <!-- TAB MACRO: KOSTOLANY'S EGG & 2026-12 INDICATORS -->
+    <section id="tab-macro" class="hidden space-y-4">
+      <div class="rounded-2xl border border-desk-border bg-desk-card p-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="egg" class="w-4 h-4 text-sky-400"></i>코스톨라니의 달걀 모델 · 현재 경기 시점
+          </h2>
+          <p class="text-xs text-desk-muted mt-0.5">2026년 12월 공식 지표 기준 (한국은행·미국 연준·국가데이터처·연합뉴스 보도 기준)</p>
+        </div>
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-red-500/40 bg-red-500/15 px-3 py-1 text-xs font-bold text-red-200 shrink-0">
+          현재 위치: A3 → B1 경계 (금리 인상·긴축 재개)
+        </span>
+      </div>
+
+      <!-- Macro KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="rounded-2xl border border-desk-border bg-desk-card p-3.5">
+          <p class="text-[11px] text-desk-muted">한국은행 기준금리</p>
+          <p class="text-xl font-extrabold text-red-400 mt-1">3.25%</p>
+          <p class="text-[11px] text-slate-300 mt-0.5">2026.11.26 인상 (+0.25%p)</p>
+        </div>
+        <div class="rounded-2xl border border-desk-border bg-desk-card p-3.5">
+          <p class="text-[11px] text-desk-muted">미국 연준 기준금리</p>
+          <p class="text-xl font-extrabold text-red-400 mt-1">4.00~4.25%</p>
+          <p class="text-[11px] text-slate-300 mt-0.5">2026.12.09 인상 · '27 점도표 4.6%</p>
+        </div>
+        <div class="rounded-2xl border border-desk-border bg-desk-card p-3.5">
+          <p class="text-[11px] text-desk-muted">한국 소비자물가 (11월)</p>
+          <p class="text-xl font-extrabold text-amber-300 mt-1">2.7%</p>
+          <p class="text-[11px] text-slate-300 mt-0.5">근원 2.9% · 개편지수 2.8%</p>
+        </div>
+        <div class="rounded-2xl border border-desk-border bg-desk-card p-3.5">
+          <p class="text-[11px] text-desk-muted">원/달러 환율 (12.22)</p>
+          <p class="text-xl font-extrabold text-slate-100 mt-1">1,339.3원</p>
+          <p class="text-[11px] text-slate-300 mt-0.5">달러 인덱스 106.312</p>
+        </div>
+        <div class="rounded-2xl border border-desk-border bg-desk-card p-3.5 col-span-2 lg:col-span-1">
+          <p class="text-[11px] text-desk-muted">코스피 종가 (12.22)</p>
+          <p class="text-xl font-extrabold text-blue-400 mt-1">5,173.41</p>
+          <p class="text-[11px] text-slate-300 mt-0.5">-2.21% · 외인 1.13조 순매도</p>
+        </div>
+      </div>
+
+      <!-- Interactive SVG Egg + Stage Description -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 rounded-2xl border border-desk-border bg-desk-card p-4 flex flex-col items-center">
+          <svg viewBox="0 0 560 390" class="w-full max-w-[560px]" role="img" aria-label="앙드레 코스톨라니의 달걀 모델">
+            <defs>
+              <linearGradient id="eggStrokeGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="50%" stop-color="#fbbf24"/>
+                <stop offset="100%" stop-color="#ef4444"/>
+              </linearGradient>
+            </defs>
+            <!-- Y axis guide -->
+            <line x1="65" y1="45" x2="65" y2="345" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 4"/>
+            <text x="58" y="60" text-anchor="end" font-size="12" fill="#f87171" font-weight="700">금리 고점</text>
+            <text x="58" y="338" text-anchor="end" font-size="12" fill="#38bdf8" font-weight="700">금리 저점</text>
+            <text x="22" y="195" text-anchor="middle" font-size="11" fill="#94a3b8" transform="rotate(-90 22 195)">기준금리 수준</text>
+
+            <!-- Egg shape (upright cycle: bottom = low rate, top = high rate) -->
+            <path d="M 290 60 C 405 60 455 155 455 235 C 455 315 385 350 290 350 C 195 350 125 315 125 235 C 125 155 175 60 290 60 Z"
+                  fill="#0f172a" fill-opacity="0.55" stroke="url(#eggStrokeGrad)" stroke-width="3.5"/>
+
+            <!-- Center dashed divider -->
+            <line x1="125" y1="210" x2="455" y2="210" stroke="#475569" stroke-width="1" stroke-dasharray="4 4"/>
+            <text x="290" y="145" text-anchor="middle" font-size="13" fill="#fca5a5" font-weight="700">금리 인상 · 긴축 구간</text>
+            <text x="290" y="295" text-anchor="middle" font-size="13" fill="#7dd3fc" font-weight="700">금리 인하 · 완화 구간</text>
+
+            <!-- Stage nodes (clockwise from bottom) -->
+            <g class="egg-stage cursor-pointer" data-stage="A1">
+              <circle cx="290" cy="350" r="16" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="2"/>
+              <text x="290" y="354" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">A1</text>
+              <text x="290" y="378" text-anchor="middle" font-size="11" fill="#cbd5e1">조정국면(바닥)</text>
+            </g>
+            <g class="egg-stage cursor-pointer" data-stage="A2">
+              <circle cx="145" cy="285" r="16" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+              <text x="145" y="289" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">A2</text>
+              <text x="115" y="289" text-anchor="end" font-size="11" fill="#cbd5e1">동행국면</text>
+            </g>
+            <g class="egg-stage cursor-pointer" data-stage="A3">
+              <circle cx="155" cy="145" r="16" fill="#d97706" stroke="#fde68a" stroke-width="2"/>
+              <text x="155" y="149" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">A3</text>
+              <text x="128" y="149" text-anchor="end" font-size="11" fill="#fde68a">과장국면</text>
+            </g>
+            <!-- CURRENT POSITION MARKER (between A3 and B1, moving clockwise toward B1) -->
+            <g>
+              <circle cx="235" cy="70" r="24" fill="#ef4444" fill-opacity="0.22"/>
+              <circle cx="235" cy="70" r="11" fill="#ef4444" stroke="#ffffff" stroke-width="2.5"/>
+              <line x1="235" y1="42" x2="235" y2="57" stroke="#fca5a5" stroke-width="1.5"/>
+              <rect x="150" y="18" width="170" height="24" rx="12" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.2"/>
+              <text x="235" y="34" text-anchor="middle" font-size="11" fill="#fecaca" font-weight="700">현재 시점 (2026.12)</text>
+            </g>
+            <g class="egg-stage cursor-pointer" data-stage="B1">
+              <circle cx="345" cy="72" r="16" fill="#dc2626" stroke="#fecaca" stroke-width="2"/>
+              <text x="345" y="76" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">B1</text>
+              <text x="372" y="76" text-anchor="start" font-size="11" fill="#fca5a5">조정(매도)</text>
+            </g>
+            <g class="egg-stage cursor-pointer" data-stage="B2">
+              <circle cx="442" cy="185" r="16" fill="#991b1b" stroke="#fca5a5" stroke-width="2"/>
+              <text x="442" y="189" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">B2</text>
+              <text x="466" y="189" text-anchor="start" font-size="11" fill="#cbd5e1">동행(하락)</text>
+            </g>
+            <g class="egg-stage cursor-pointer" data-stage="B3">
+              <circle cx="412" cy="308" r="16" fill="#475569" stroke="#cbd5e1" stroke-width="2"/>
+              <text x="412" y="312" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">B3</text>
+              <text x="436" y="312" text-anchor="start" font-size="11" fill="#cbd5e1">과장(공포)</text>
+            </g>
+          </svg>
+          <p class="text-[11px] text-desk-muted mt-1">※ 달걀 위의 각 단계(A1~B3)를 클릭하면 오른쪽에서 국면별 해석과 대응 전략을 확인할 수 있습니다.</p>
+        </div>
+
+        <div class="lg:col-span-5 rounded-2xl border border-desk-border bg-desk-card p-4 flex flex-col gap-3">
+          <div id="eggStageDetail" class="rounded-xl border border-red-500/40 bg-red-500/10 p-3.5 space-y-1.5">
+            <p class="text-xs font-bold text-red-200">현재 시점 해석 · A3 → B1 경계 (긴축 재개 구간)</p>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              한국은행(3.25%)과 미국 연준(4.00~4.25%)이 2026년 하반기 연속으로 금리를 인상하고, 물가(한국 2.7%·근원 2.9%, 미국 PCE 전망 3.7%)와 AI·반도체 경기 과열 경계가 맞물린 국면입니다.
+            </p>
+            <p class="text-xs text-amber-200 leading-relaxed">
+              <b>대응 포인트:</b> 추격 매수·신용 레버리지 비중을 줄이고, 현금·단기채 비중을 확보하면서 실적·매집 지지선이 분명한 종목만 선별 대응하는 구간입니다.
+            </p>
+          </div>
+          <div class="space-y-1.5 text-xs">
+            <p class="font-bold text-slate-200">단계별 요약 (클릭해 보기)</p>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-stage-btn="A1" class="egg-btn text-left rounded-lg border border-desk-border bg-slate-900/70 hover:bg-slate-800 px-2.5 py-1.5 text-[11px] text-slate-200"><b>A1</b> 금리 저점 · 매집 시작</button>
+              <button type="button" data-stage-btn="A2" class="egg-btn text-left rounded-lg border border-desk-border bg-slate-900/70 hover:bg-slate-800 px-2.5 py-1.5 text-[11px] text-slate-200"><b>A2</b> 유동성 상승 · 추세 추종</button>
+              <button type="button" data-stage-btn="A3" class="egg-btn text-left rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 px-2.5 py-1.5 text-[11px] text-amber-100"><b>A3</b> 과열·금리 인상 시작</button>
+              <button type="button" data-stage-btn="B1" class="egg-btn text-left rounded-lg border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 px-2.5 py-1.5 text-[11px] text-red-100"><b>B1</b> 금리 고점 · 비중 축소</button>
+              <button type="button" data-stage-btn="B2" class="egg-btn text-left rounded-lg border border-desk-border bg-slate-900/70 hover:bg-slate-800 px-2.5 py-1.5 text-[11px] text-slate-200"><b>B2</b> 하락 동행 · 현금 관망</button>
+              <button type="button" data-stage-btn="B3" class="egg-btn text-left rounded-lg border border-desk-border bg-slate-900/70 hover:bg-slate-800 px-2.5 py-1.5 text-[11px] text-slate-200"><b>B3</b> 투매·금리 인하 대기</button>
+            </div>
+          </div>
+          <div class="mt-auto rounded-xl border border-desk-border/70 bg-slate-950/60 p-3 text-[11px] text-desk-muted leading-relaxed">
+            ※ 코스톨라니의 달걀은 거시 금리 사이클을 이해하는 정성적 프레임입니다. 실제 투자 판단은 공시·실적·손절 기준과 함께 검토하세요.
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="tab-routine" class="hidden space-y-5">
       <!-- New Row: Pre-market Order Book Analyzer + 3-3-4 Split Buy Calculator -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -2265,7 +2464,7 @@
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabName);
       });
-      ['scanner', 'issues', 'screener', 'watchlist', 'handbook', 'routine'].forEach(t => {
+      ['scanner', 'issues', 'screener', 'watchlist', 'handbook', 'macro', 'routine'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
       });
       if (tabName === 'issues' && !issueLoadedOnce && !issueInFlight) {
@@ -3899,6 +4098,8 @@
     // 8.5 REAL-TIME ISSUE / NEWS STOCKS (Kiwoom ka10027 + Naver News)
     // =========================================================================
     let issueMarket = '000';
+    let issueSource = 'upper';
+    let issueInvestorMap = {};
     let issueLiveOn = false;
     let issueTimer = null;
     let issueInFlight = false;
@@ -3963,14 +4164,76 @@
       const countBadge = document.getElementById('navIssueCount');
       if (!tbody) return;
       const onlyOutside = !!document.getElementById('issueOnlyOutside')?.checked;
+      const onlyNoNews = !!document.getElementById('issueOnlyNoNews')?.checked;
+      const onlyHammer = !!document.getElementById('issueOnlyHammer')?.checked;
+      const onlyDigest = !!document.getElementById('issueOnlyDigest')?.checked;
+      const onlyStreak = !!document.getElementById('issueOnlyStreak')?.checked;
       const minChg = Number(document.getElementById('issueMinChg')?.value || 0);
       const q = (document.getElementById('issueSearchInput')?.value || '').trim().toLowerCase();
 
+      const hasBoxHammer = (ticker) => {
+        const matched = currentStocksMap[ticker];
+        const cObj = scanData?.charts?.[ticker];
+        const cArr = cObj?.candles;
+        if (!Array.isArray(cArr) || cArr.length < 20) {
+          return !!(matched && Array.isArray(matched.laws) && matched.laws.includes('p_hammer'));
+        }
+        const box = cArr.slice(-40);
+        const hi40 = Math.max(...box.map(c => c[2] || 0));
+        const lo40 = Math.min(...box.map(c => c[3] || Infinity));
+        const lastClose = cArr[cArr.length - 1][4] || 0;
+        const ma240 = matched?.ma240 || cObj?.ma240 || 0;
+        const ma480 = matched?.ma480 || cObj?.ma480 || 0;
+        const isBox = lo40 > 0 && ((hi40 - lo40) / lo40) <= 0.35;
+        const nearLongMa = (ma240 > 0 && Math.abs(lastClose - ma240) / ma240 <= 0.18) ||
+                           (ma480 > 0 && Math.abs(lastClose - ma480) / ma480 <= 0.18);
+        if (!isBox && !nearLongMa) return false;
+        const vols20 = cArr.slice(-25, -5).map(c => c[5] || 0);
+        const avgVol = vols20.length ? (vols20.reduce((a, b) => a + b, 0) / vols20.length) : 0;
+        const recent = cArr.slice(-15);
+        return recent.some(c => {
+          const [, o, h, l, cl, v] = c;
+          const rng = h - l;
+          if (!rng || rng <= 0) return false;
+          const upper = h - Math.max(o, cl);
+          const body = Math.abs(cl - o);
+          return upper >= rng * 0.4 && upper >= body * 1.5 && (avgVol <= 0 || v >= avgVol * 1.5);
+        });
+      };
+
+      const hasVolDigest = (ticker) => {
+        const cArr = scanData?.charts?.[ticker]?.candles;
+        if (!Array.isArray(cArr) || cArr.length < 25) return false;
+        const recent = cArr.slice(-30);
+        for (let i = 10; i < recent.length - 2; i++) {
+          const prevSlice = recent.slice(Math.max(0, i - 15), i);
+          const avgPrevV = prevSlice.reduce((a, c) => a + (c[5] || 0), 0) / prevSlice.length;
+          const [, spO, , , spC, spV] = recent[i];
+          if (avgPrevV <= 0 || spV < avgPrevV * 2.2) continue;
+          const mid = (spO + spC) / 2;
+          const after = recent.slice(i + 1);
+          const heldLow = after.every(c => (c[4] || 0) >= mid * 0.985);
+          const avgAfterV = after.reduce((a, c) => a + (c[5] || 0), 0) / after.length;
+          if (heldLow && avgAfterV <= spV * 0.75) return true;
+        }
+        return false;
+      };
+
+      const hasInvestorStreak = (ticker) => {
+        const inv = issueInvestorMap[ticker];
+        if (!inv || inv.error) return false;
+        return (inv.frgnStreak >= 2 || inv.orgnStreak >= 2 || inv.etcStreak >= 2 || inv.dualStreak >= 1);
+      };
+
       const filtered = issueItems.filter(row => {
-        if (row.chgPct < minChg) return false;
+        if (issueSource === 'upper' && row.chgPct < minChg) return false;
         const matched = currentStocksMap[row.ticker];
         const inLaws = !!(matched && Array.isArray(matched.laws) && matched.laws.length > 0);
         if (onlyOutside && inLaws) return false;
+        if (onlyNoNews && Array.isArray(row.news) && row.news.length > 0) return false;
+        if (onlyHammer && !hasBoxHammer(row.ticker)) return false;
+        if (onlyDigest && !hasVolDigest(row.ticker)) return false;
+        if (onlyStreak && !hasInvestorStreak(row.ticker)) return false;
         if (q) {
           const newsTxt = (row.news || []).map(n => n.title || '').join(' ').toLowerCase();
           if (!row.name.toLowerCase().includes(q) && !row.ticker.includes(q) && !newsTxt.includes(q)) return false;
@@ -4016,10 +4279,28 @@
               </div>
             </td>
             <td class="px-3 py-2.5 text-right font-bold text-slate-100 whitespace-nowrap">${(row.price || 0).toLocaleString('ko-KR')}원</td>
-            <td class="px-3 py-2.5 text-right font-extrabold ${chgCls} whitespace-nowrap">${row.chgPct > 0 ? '+' : ''}${row.chgPct}%</td>
+            <td class="px-3 py-2.5 text-right font-extrabold ${chgCls} whitespace-nowrap">${row.chgPct > 0 ? '+' : ''}${row.chgPct}%${row.surgePct > 0 ? `<div class="text-[10px] font-bold text-amber-300">거래량 +${row.surgePct}%</div>` : ''}</td>
             <td class="px-3 py-2.5 text-right text-slate-300 hidden md:table-cell whitespace-nowrap">${(row.tradingValEok || 0).toLocaleString('ko-KR')}</td>
             <td class="px-3 py-2.5">${newsHtml}</td>
-            <td class="px-3 py-2.5 text-center whitespace-nowrap">${lawBadge}</td>
+            <td class="px-3 py-2.5 text-center whitespace-nowrap">
+              <div>${lawBadge}</div>
+              <div class="mt-1 flex flex-wrap justify-center gap-1">
+                ${hasBoxHammer(row.ticker) ? '<span class="rounded bg-purple-500/20 border border-purple-500/40 px-1.5 py-0.2 text-[9px] font-bold text-purple-200">횡보매집봉</span>' : ''}
+                ${hasVolDigest(row.ticker) ? '<span class="rounded bg-emerald-500/20 border border-emerald-500/40 px-1.5 py-0.2 text-[9px] font-bold text-emerald-200">매물소화</span>' : ''}
+                ${(() => {
+                  const iv = issueInvestorMap[row.ticker];
+                  if (!iv || iv.error) return '';
+                  const parts = [];
+                  if (iv.frgnStreak >= 2) parts.push(`외인${iv.frgnStreak}일`);
+                  if (iv.orgnStreak >= 2) parts.push(`기관${iv.orgnStreak}일`);
+                  if (iv.etcStreak >= 2) parts.push(`기타${iv.etcStreak}일`);
+                  if (iv.dualStreak >= 1 && parts.length === 0) parts.push('쌍끌이');
+                  return parts.length
+                    ? `<span class="rounded bg-sky-500/20 border border-sky-500/40 px-1.5 py-0.2 text-[9px] font-bold text-sky-200">${parts.join('·')}</span>`
+                    : `<span class="rounded bg-slate-800 px-1.5 py-0.2 text-[9px] text-slate-400">수급 ${iv.sum5Frgn + iv.sum5Orgn >= 0 ? '+' : ''}${iv.sum5Frgn + iv.sum5Orgn}</span>`;
+                })()}
+              </div>
+            </td>
             <td class="px-3 py-2.5 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
                 <button type="button" data-issue-watch="${row.ticker}" class="px-2 py-1 rounded-lg border border-desk-border bg-slate-900 hover:bg-slate-800 text-[11px] font-semibold text-amber-200">+ 관심</button>
@@ -4095,7 +4376,10 @@
       const banner = document.getElementById('issueBanner');
       if (!silent) setIssueUi(issueLiveOn ? 'on' : 'off', '이슈종목 데이터를 불러오는 중...');
       try {
-        const res = await fetch(`${KIWOOM_LOCAL_BASE}/api/issues?market=${encodeURIComponent(issueMarket)}&limit=35&min_chg=0`, { cache: 'no-store' });
+        const endpoint = issueSource === 'upper'
+          ? `${KIWOOM_LOCAL_BASE}/api/issues?market=${encodeURIComponent(issueMarket)}&limit=35&min_chg=0`
+          : `${KIWOOM_LOCAL_BASE}/api/surge?market=${encodeURIComponent(issueMarket)}&mode=${encodeURIComponent(issueSource)}&limit=35`;
+        const res = await fetch(endpoint, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         issueItems = Array.isArray(data.issues) ? data.issues : [];
@@ -4103,13 +4387,35 @@
         issueLastUpdated = (data.updatedAt || '').slice(11, 19) || new Date().toTimeString().slice(0, 8);
         if (banner) banner.classList.add('hidden');
         renderIssuesTable();
-        setIssueUi(issueLiveOn ? 'on' : 'off', `키움 ka10027(${data.mode || '실전'}) + 네이버 뉴스 · ${issueItems.length}종목 수신 (${issueLastUpdated})`);
+        const apiLabel = issueSource === 'qty' ? 'ka10023 거래량급증' : (issueSource === 'val' ? 'ka10032 거래대금상위' : 'ka10027 등락률상위');
+        setIssueUi(issueLiveOn ? 'on' : 'off', `키움 ${apiLabel}(${data.mode || '실전'}) + 네이버 뉴스 · ${issueItems.length}종목 수신 (${issueLastUpdated})`);
       } catch (err) {
         if (banner) banner.classList.remove('hidden');
         setIssueUi('err', '로컬 서버(8787) 미응답 — 초절정 폴더의 Kiwoom Realtime Local.exe를 실행하세요.');
         if (!silent) showToast('키움 로컬 서버(8787)가 응답하지 않습니다.');
       } finally {
         issueInFlight = false;
+      }
+    }
+
+    async function fetchIssueInvestors() {
+      const codes = issueItems.slice(0, 15).map(r => r.ticker).filter(Boolean);
+      if (codes.length === 0) {
+        showToast('먼저 새로고침으로 이슈종목을 불러오세요.');
+        return;
+      }
+      setIssueUi(issueLiveOn ? 'on' : 'off', `상위 ${codes.length}종목 외인·기관·기타법인 연속 수급(ka10059) 조회 중...`);
+      try {
+        const res = await fetch(`${KIWOOM_LOCAL_BASE}/api/investor_batch?codes=${encodeURIComponent(codes.join(','))}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        issueInvestorMap = { ...issueInvestorMap, ...(data.investors || {}) };
+        renderIssuesTable();
+        setIssueUi(issueLiveOn ? 'on' : 'off', `외인·기관 수급(ka10059) 반영 완료 · ${(data.updatedAt || '').slice(11, 19)}`);
+        showToast('외인·기관 연속 순매수 데이터를 반영했습니다.');
+      } catch (e) {
+        setIssueUi('err', '수급(ka10059) 조회 실패 — 새 Kiwoom Realtime Local.exe 실행 여부를 확인하세요.');
+        showToast('수급(ka10059) API 호출에 실패했습니다.');
       }
     }
 
@@ -4132,6 +4438,58 @@
       document.getElementById('btnIssueLive')?.addEventListener('click', toggleIssueLive);
       document.getElementById('btnIssueRefresh')?.addEventListener('click', () => fetchIssuesLive(false));
       document.getElementById('issueOnlyOutside')?.addEventListener('change', renderIssuesTable);
+      document.getElementById('issueOnlyNoNews')?.addEventListener('change', renderIssuesTable);
+      document.getElementById('issueOnlyHammer')?.addEventListener('change', renderIssuesTable);
+      document.getElementById('issueOnlyDigest')?.addEventListener('change', renderIssuesTable);
+      document.getElementById('issueOnlyStreak')?.addEventListener('change', renderIssuesTable);
+      document.getElementById('btnIssueInvestor')?.addEventListener('click', fetchIssueInvestors);
+      document.querySelectorAll('.issue-src-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          issueSource = btn.dataset.isource || 'upper';
+          document.querySelectorAll('.issue-src-btn').forEach(b => {
+            const active = b.dataset.isource === issueSource;
+            b.className = active
+              ? 'issue-src-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-red-500/60 bg-red-500/20 text-red-100'
+              : 'issue-src-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800';
+          });
+          fetchIssuesLive(false);
+        });
+      });
+      // 리스크 체크리스트 점수 계산
+      document.querySelectorAll('.risk-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const n = document.querySelectorAll('.risk-chk:checked').length;
+          const badge = document.getElementById('riskScoreBadge');
+          if (!badge) return;
+          if (n >= 3) {
+            badge.className = 'rounded-full bg-red-500/20 border border-red-500/50 px-2.5 py-0.5 text-[11px] font-bold text-red-200';
+            badge.textContent = `위험 항목 ${n} / 5 · 고위험 (관망 권장)`;
+          } else if (n >= 1) {
+            badge.className = 'rounded-full bg-amber-500/20 border border-amber-500/50 px-2.5 py-0.5 text-[11px] font-bold text-amber-200';
+            badge.textContent = `위험 항목 ${n} / 5 · 주의`;
+          } else {
+            badge.className = 'rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200';
+            badge.textContent = '위험 항목 0 / 5 · 정상';
+          }
+        });
+      });
+      // 코스톨라니의 달걀 단계 클릭
+      const EGG_INFO = {
+        A1: { title: 'A1 · 조정국면 (금리 저점 부근)', body: '경기는 침체로 보이나 금리가 바닥을 찍고 거래량이 줄어드는 구간. 소수의 선취매 투자자가 우량 자산·매집주를 모으기 시작하는 시기입니다.', tip: '분할 매집 시작 · 바닥 이평선 지지 종목 탐색' },
+        A2: { title: 'A2 · 동행국면 (유동성 상승)', body: '금리가 낮은 상태에서 거래량과 주가가 함께 살아나며 일반 투자자 참여가 늘기 시작하는 구간입니다.', tip: '추세 추종 · 돌파·눌림 법칙 적극 활용' },
+        A3: { title: 'A3 · 과장국면 (금리 인상 시작)', body: '경기 호조와 물가 압력이 겹치며 금리가 오르기 시작하는데도 주가 기대감이 남아 있는 구간. 현재(2026.12)는 A3 끝자락~B1 경계에 가깝습니다.', tip: '추격 매수 자제 · 신용 비중 축소 · 실적/지지선 선별' },
+        B1: { title: 'B1 · 조정국면 (금리 고점·긴축 지속)', body: '높아진 금리와 할인율 부담으로 거래량이 줄어들며 주가 조정이 본격화되는 구간입니다.', tip: '현금·단기채 비중 확대 · 손절선 엄수' },
+        B2: { title: 'B2 · 동행국면 (하락 추세)', body: '실물 경기 둔화 우려와 고금리가 겹치며 주가와 거래량이 함께 식는 구간입니다.', tip: '관망 위주 · 무리한 물타기 금지' },
+        B3: { title: 'B3 · 과장국면 (공포·투매)', body: '금리 인하 기대가 싹트기 직전, 비관론이 극대화되는 시기. 다음 사이클 A1을 준비하는 구간입니다.', tip: '우량주·장기 매집 후보 리스트업' },
+      };
+      const showEgg = (st) => {
+        const info = EGG_INFO[st];
+        const box = document.getElementById('eggStageDetail');
+        if (!info || !box) return;
+        box.innerHTML = `<p class="text-xs font-bold text-sky-200">${info.title}</p><p class="text-xs text-slate-200 leading-relaxed">${info.body}</p><p class="text-xs text-amber-200 leading-relaxed"><b>대응 포인트:</b> ${info.tip}</p>`;
+      };
+      document.querySelectorAll('.egg-stage').forEach(g => g.addEventListener('click', () => showEgg(g.dataset.stage)));
+      document.querySelectorAll('.egg-btn').forEach(b => b.addEventListener('click', () => showEgg(b.dataset.stageBtn)));
       document.getElementById('issueMinChg')?.addEventListener('change', renderIssuesTable);
       document.getElementById('issueSearchInput')?.addEventListener('input', renderIssuesTable);
       document.querySelectorAll('.issue-mkt-btn').forEach(btn => {
