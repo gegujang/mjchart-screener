@@ -28,9 +28,10 @@ jobs:
           pip install --upgrade pip
           pip install requests pandas numpy
 
-      - name: Run MJChart law-by-law scanner
-        run: python scanner.py
-
+         - name: Run MJChart law-by-law scanner
+     env:
+       KRX_AUTH_KEY: ${{ secrets.KRX_AUTH_KEY }}
+     run: python scanner.py
       - name: Commit and push scan_results.json
         run: |
           git config user.name "github-actions[bot]"
