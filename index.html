@@ -217,6 +217,86 @@
         </div>
       </div>
 
+      <!-- Kiwoom [0156]-style Condition Formula Filter & Alert Bar -->
+      <div class="rounded-2xl border border-desk-border bg-desk-card p-4 space-y-3">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="filter" class="w-4 h-4 text-emerald-400"></i>영웅문 [0156] 스타일 조건식 필터 · 실시간 알림
+              <span id="condActiveBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">적용중</span>
+            </h3>
+            <p class="text-[11px] text-desk-muted mt-0.5">TOP 후보와 법칙별 검색 표에 동시 적용됩니다. 실시간 ON 시 신규 돌파·급등 종목을 알림으로 띄웁니다.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="btnAlertToggle" class="px-2.5 py-1.5 rounded-lg border border-desk-border bg-desk-card2 hover:bg-slate-800 text-[11px] font-semibold text-slate-200 inline-flex items-center gap-1">
+              <i data-lucide="bell-off" id="alertBellIcon" class="w-3.5 h-3.5 text-slate-400"></i><span id="lblAlertToggle">알림 OFF</span>
+            </button>
+            <button type="button" id="btnAlertSound" class="px-2.5 py-1.5 rounded-lg border border-desk-border bg-desk-card2 hover:bg-slate-800 text-[11px] font-semibold text-slate-200 inline-flex items-center gap-1">
+              <i data-lucide="volume-x" id="soundIcon" class="w-3.5 h-3.5 text-slate-400"></i><span id="lblSoundToggle">소리 OFF</span>
+            </button>
+            <button type="button" id="btnCondReset" class="px-2.5 py-1.5 rounded-lg border border-desk-border bg-slate-900 hover:bg-slate-800 text-[11px] text-slate-300">조건 초기화</button>
+          </div>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-desk-muted mr-1">조건식 프리셋:</span>
+          <button type="button" data-cond-preset="surge" class="px-2.5 py-1 rounded-lg border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 text-[11px] font-semibold text-red-200">초절정 급등돌파</button>
+          <button type="button" data-cond-preset="pullback" class="px-2.5 py-1 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-[11px] font-semibold text-amber-200">눌림목 반등</button>
+          <button type="button" data-cond-preset="bottom" class="px-2.5 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-[11px] font-semibold text-emerald-200">바닥 매집형</button>
+        </div>
+
+        <!-- Numeric & Boolean Inputs -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 text-xs">
+          <div>
+            <label class="block text-[10px] text-desk-muted mb-1">최소 등락률 (%)</label>
+            <input id="condMinChg" type="number" step="0.5" placeholder="제한없음" class="w-full rounded-lg border border-desk-border bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] text-desk-muted mb-1">최대 등락률 (%)</label>
+            <input id="condMaxChg" type="number" step="0.5" placeholder="제한없음" class="w-full rounded-lg border border-desk-border bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] text-desk-muted mb-1">최소 거래대금 (억)</label>
+            <input id="condMinVal" type="number" step="10" min="0" placeholder="5" class="w-full rounded-lg border border-desk-border bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] text-desk-muted mb-1">최소 상승점수</label>
+            <input id="condMinScore" type="number" step="5" min="0" max="100" placeholder="0" class="w-full rounded-lg border border-desk-border bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <label class="flex items-center gap-1.5 rounded-lg border border-desk-border bg-slate-950/70 px-2.5 py-1.5 cursor-pointer self-end h-[32px]">
+            <input id="condCenterOnly" type="checkbox" class="accent-red-500 h-3.5 w-3.5 rounded" />
+            <span class="text-[11px] text-slate-200 whitespace-nowrap">중심선 50%+</span>
+          </label>
+          <label class="flex items-center gap-1.5 rounded-lg border border-desk-border bg-slate-950/70 px-2.5 py-1.5 cursor-pointer self-end h-[32px]">
+            <input id="condNoWarn" type="checkbox" class="accent-emerald-500 h-3.5 w-3.5 rounded" />
+            <span class="text-[11px] text-slate-200 whitespace-nowrap">경고 제외</span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input id="condAbove240" type="checkbox" class="accent-sky-400 h-3.5 w-3.5 rounded" />
+            <span>240일선 이상 종목만</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input id="condVolJumpAlert" type="checkbox" class="accent-amber-400 h-3.5 w-3.5 rounded" checked />
+            <span>실시간 등락률 +3% 이상 / 중심선 신규 돌파 시 알림</span>
+          </label>
+        </div>
+
+        <!-- Live Alert Feed -->
+        <div id="alertFeedBox" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-amber-300 flex items-center gap-1.5">
+              <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>실시간 포착 알림 로그
+            </span>
+            <button type="button" id="btnClearAlerts" class="text-[10px] text-slate-300 hover:text-white underline">지우기</button>
+          </div>
+          <div id="alertFeedList" class="space-y-1 max-h-36 overflow-y-auto scrollbar-thin text-[11px]"></div>
+        </div>
+      </div>
+
       <!-- Simplified 5 Core Groups vs Detailed 22 Laws Toggle -->
       <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
         <div class="flex items-center gap-2">
@@ -2097,17 +2177,67 @@
       return Math.max(0, Math.min(100, sc));
     }
 
-    function getMorningCandidates() {
-      if (!scanData) return [];
-      if (Array.isArray(scanData.topCandidates) && scanData.topCandidates.length > 0) {
-        return scanData.topCandidates;
+    function getConditionState() {
+      const numOrNull = id => {
+        const v = document.getElementById(id)?.value;
+        return (v === '' || v == null) ? null : parseFloat(v);
+      };
+      return {
+        minChg: numOrNull('condMinChg'),
+        maxChg: numOrNull('condMaxChg'),
+        minVal: numOrNull('condMinVal'),
+        minScore: numOrNull('condMinScore'),
+        centerOnly: !!document.getElementById('condCenterOnly')?.checked,
+        noWarn: !!document.getElementById('condNoWarn')?.checked,
+        above240: !!document.getElementById('condAbove240')?.checked,
+      };
+    }
+
+    function matchesCondition(s, cond = getConditionState()) {
+      if (!s) return false;
+      const chg = typeof s.chgPct === 'number' ? s.chgPct : 0;
+      const val = typeof s.tradingValEok === 'number' ? s.tradingValEok : 0;
+      const score = computeFallbackRiseScore(s);
+      const laws = s.laws || [];
+      if (cond.minChg !== null && chg < cond.minChg) return false;
+      if (cond.maxChg !== null && chg > cond.maxChg) return false;
+      if (cond.minVal !== null && val < cond.minVal) return false;
+      if (cond.minScore !== null && score < cond.minScore) return false;
+      if (cond.centerOnly && (s.centerRatio || 0) < 50) return false;
+      if (cond.noWarn && (laws.includes('m_10_break') || laws.includes('p_ddong') || laws.includes('v_stair_warn'))) return false;
+      if (cond.above240) {
+        const ma240 = s.ma240 ?? scanData?.charts?.[s.ticker]?.ma240;
+        if (!ma240 || (s.price || 0) < ma240) return false;
       }
-      const all = Object.values(currentStocksMap).filter(s => {
-        const laws = s.laws || [];
-        return !laws.includes('m_10_break') && !laws.includes('p_ddong');
-      });
-      all.sort((a, b) => (computeFallbackRiseScore(b) - computeFallbackRiseScore(a)) || ((b.tradingValEok || 0) - (a.tradingValEok || 0)));
-      return all.slice(0, 15);
+      return true;
+    }
+
+    function isAnyConditionActive(cond = getConditionState()) {
+      return cond.minChg !== null || cond.maxChg !== null || cond.minVal !== null ||
+        cond.minScore !== null || cond.centerOnly || cond.noWarn || cond.above240;
+    }
+
+    function updateConditionBadge() {
+      const b = document.getElementById('condActiveBadge');
+      if (b) b.classList.toggle('hidden', !isAnyConditionActive());
+    }
+
+    function getMorningCandidates(applyCond = true) {
+      if (!scanData) return [];
+      let base;
+      if (Array.isArray(scanData.topCandidates) && scanData.topCandidates.length > 0) {
+        base = scanData.topCandidates;
+      } else {
+        base = Object.values(currentStocksMap).filter(s => {
+          const laws = s.laws || [];
+          return !laws.includes('m_10_break') && !laws.includes('p_ddong');
+        });
+        base.sort((a, b) => (computeFallbackRiseScore(b) - computeFallbackRiseScore(a)) || ((b.tradingValEok || 0) - (a.tradingValEok || 0)));
+        base = base.slice(0, 15);
+      }
+      if (!applyCond) return base;
+      const cond = getConditionState();
+      return isAnyConditionActive(cond) ? base.filter(s => matchesCondition(s, cond)) : base;
     }
 
     function showHoverChart(stk, clientX, clientY) {
@@ -2411,9 +2541,13 @@
       const mk = document.getElementById('scanMarketFilter').value;
       const sort = document.getElementById('scanSort').value;
 
+      const cond = getConditionState();
+      const condOn = isAnyConditionActive(cond);
+      updateConditionBadge();
       let rows = sourceStocks.filter(s => {
         if (mk !== 'ALL' && s.market !== mk) return false;
         if (q && !(s.name.toLowerCase().includes(q) || s.ticker.includes(q))) return false;
+        if (condOn && !matchesCondition(s, cond)) return false;
         return true;
       });
 
@@ -2960,6 +3094,78 @@
     let kiwoomTimer = null;
     let kiwoomInFlight = false;
     let kiwoomPrevPrices = {};
+    let kiwoomPrevCenter = {};
+    let alertEnabled = false;
+    let alertSoundOn = false;
+    let alertSentSet = new Set();
+    let alertLog = [];
+
+    function playAlertChime() {
+      if (!alertSoundOn) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [880, 1175].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.11);
+          gain.gain.setValueAtTime(0.08, now + i * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.11);
+          osc.stop(now + i * 0.11 + 0.2);
+        });
+      } catch (e) {}
+    }
+
+    function pushAlert(stk, reason) {
+      const key = `${stk.ticker}:${reason}`;
+      if (alertSentSet.has(key)) return;
+      alertSentSet.add(key);
+      const timeStr = new Date().toTimeString().slice(0, 8);
+      alertLog.unshift({ ticker: stk.ticker, name: stk.name, price: stk.price, chgPct: stk.chgPct, reason, time: timeStr });
+      if (alertLog.length > 25) alertLog.pop();
+      renderAlertFeed();
+      playAlertChime();
+      showToast(`[포착] ${stk.name} · ${reason}`);
+      if (alertEnabled && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(`[초절정 포착] ${stk.name}`, { body: `${reason} · ${(stk.price || 0).toLocaleString('ko-KR')}원 (${stk.chgPct > 0 ? '+' : ''}${stk.chgPct}%)` });
+        } catch (e) {}
+      }
+    }
+
+    function renderAlertFeed() {
+      const box = document.getElementById('alertFeedBox');
+      const list = document.getElementById('alertFeedList');
+      if (!box || !list) return;
+      if (alertLog.length === 0) {
+        box.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      list.innerHTML = alertLog.map(a => `
+        <button type="button" data-alert-ticker="${a.ticker}" class="w-full text-left flex items-center justify-between gap-2 rounded-lg bg-slate-950/70 hover:bg-slate-900 px-2.5 py-1.5 border border-desk-border/70">
+          <div class="truncate">
+            <span class="text-desk-muted mr-1.5">${a.time}</span>
+            <span class="font-bold text-white">${escapeHtml(a.name)}</span>
+            <span class="text-amber-300 ml-1.5">${escapeHtml(a.reason)}</span>
+          </div>
+          <span class="shrink-0 font-bold ${a.chgPct >= 0 ? 'text-red-400' : 'text-blue-400'}">${(a.price || 0).toLocaleString('ko-KR')}원 (${a.chgPct > 0 ? '+' : ''}${a.chgPct}%)</span>
+        </button>
+      `).join('');
+      list.querySelectorAll('[data-alert-ticker]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const stk = currentStocksMap[btn.dataset.alertTicker];
+          if (stk) openChartModal(stk);
+        });
+      });
+    }
 
     function setKiwoomUi(state, text) {
       const btn = document.getElementById('btnKiwoomLive');
@@ -2986,7 +3192,7 @@
 
     function collectVisibleLiveTickers() {
       const set = new Set();
-      getMorningCandidates().slice(0, 15).forEach(s => { if (s && s.ticker) set.add(s.ticker); });
+      getMorningCandidates(false).slice(0, 15).forEach(s => { if (s && s.ticker) set.add(s.ticker); });
       if (scanData) {
         if (!showDetailLaws) {
           const cg = getCoreGroups().find(g => g.id === selectedCoreId);
@@ -3036,9 +3242,26 @@
             s._moved = moved;
           };
 
+          const prevCenter = kiwoomPrevCenter[ticker];
           if (currentStocksMap[ticker]) patchStock(currentStocksMap[ticker]);
           (scanData?.topCandidates || []).forEach(patchStock);
           Object.values(scanData?.laws || {}).forEach(law => (law.stocks || []).forEach(patchStock));
+          const updatedStk = currentStocksMap[ticker];
+          if (updatedStk) {
+            const newCenter = updatedStk.centerRatio || 0;
+            if (alertEnabled && document.getElementById('condVolJumpAlert')?.checked) {
+              if (prevCenter !== undefined && prevCenter < 50 && newCenter >= 50) {
+                pushAlert(updatedStk, '거래량 중심선(50%) 신규 돌파');
+              }
+              if (q.chgPct >= 3 && (prev !== undefined && q.price > prev)) {
+                pushAlert(updatedStk, `실시간 급등 (+${q.chgPct}%)`);
+              }
+            }
+            if (alertEnabled && isAnyConditionActive() && matchesCondition(updatedStk)) {
+              pushAlert(updatedStk, '조건식 충족');
+            }
+            kiwoomPrevCenter[ticker] = newCenter;
+          }
           updatedCount++;
         });
 
@@ -3164,6 +3387,97 @@
       // Scanner init & events
       loadScanResults(true);
       document.getElementById('btnKiwoomLive').addEventListener('click', toggleKiwoomLive);
+
+      // Condition filter & alert listeners
+      const refreshFilteredViews = () => {
+        updateConditionBadge();
+        renderMorningCandidates();
+        renderSelectedLawTable();
+      };
+      ['condMinChg', 'condMaxChg', 'condMinVal', 'condMinScore'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', refreshFilteredViews);
+      });
+      ['condCenterOnly', 'condNoWarn', 'condAbove240'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', refreshFilteredViews);
+      });
+      document.getElementById('btnCondReset')?.addEventListener('click', () => {
+        ['condMinChg', 'condMaxChg', 'condMinVal', 'condMinScore'].forEach(id => document.getElementById(id).value = '');
+        ['condCenterOnly', 'condNoWarn', 'condAbove240'].forEach(id => document.getElementById(id).checked = false);
+        refreshFilteredViews();
+        showToast('조건식 필터를 초기화했습니다.');
+      });
+      document.querySelectorAll('[data-cond-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.condPreset;
+          if (p === 'surge') {
+            document.getElementById('condMinChg').value = '3';
+            document.getElementById('condMaxChg').value = '29';
+            document.getElementById('condMinVal').value = '50';
+            document.getElementById('condMinScore').value = '30';
+            document.getElementById('condCenterOnly').checked = true;
+            document.getElementById('condNoWarn').checked = true;
+            document.getElementById('condAbove240').checked = false;
+            showToast('조건식 적용: 초절정 급등돌파');
+          } else if (p === 'pullback') {
+            document.getElementById('condMinChg').value = '-5';
+            document.getElementById('condMaxChg').value = '5';
+            document.getElementById('condMinVal').value = '10';
+            document.getElementById('condMinScore').value = '20';
+            document.getElementById('condCenterOnly').checked = false;
+            document.getElementById('condNoWarn').checked = true;
+            document.getElementById('condAbove240').checked = false;
+            showToast('조건식 적용: 눌림목 반등');
+          } else if (p === 'bottom') {
+            document.getElementById('condMinChg').value = '';
+            document.getElementById('condMaxChg').value = '15';
+            document.getElementById('condMinVal').value = '10';
+            document.getElementById('condMinScore').value = '';
+            document.getElementById('condCenterOnly').checked = true;
+            document.getElementById('condNoWarn').checked = true;
+            document.getElementById('condAbove240').checked = false;
+            showToast('조건식 적용: 바닥 매집형');
+          }
+          refreshFilteredViews();
+        });
+      });
+
+      document.getElementById('btnAlertToggle')?.addEventListener('click', async () => {
+        alertEnabled = !alertEnabled;
+        const lbl = document.getElementById('lblAlertToggle');
+        const btn = document.getElementById('btnAlertToggle');
+        if (alertEnabled) {
+          if ('Notification' in window && Notification.permission === 'default') {
+            try { await Notification.requestPermission(); } catch (e) {}
+          }
+          lbl.textContent = '알림 ON';
+          btn.className = 'px-2.5 py-1.5 rounded-lg border border-amber-500/60 bg-amber-500/20 hover:bg-amber-500/30 text-[11px] font-bold text-amber-200 inline-flex items-center gap-1';
+          showToast('실시간 조건식·돌파 알림을 켰습니다.');
+        } else {
+          lbl.textContent = '알림 OFF';
+          btn.className = 'px-2.5 py-1.5 rounded-lg border border-desk-border bg-desk-card2 hover:bg-slate-800 text-[11px] font-semibold text-slate-200 inline-flex items-center gap-1';
+          showToast('알림을 껐습니다.');
+        }
+      });
+
+      document.getElementById('btnAlertSound')?.addEventListener('click', () => {
+        alertSoundOn = !alertSoundOn;
+        const lbl = document.getElementById('lblSoundToggle');
+        const btn = document.getElementById('btnAlertSound');
+        if (alertSoundOn) {
+          lbl.textContent = '소리 ON';
+          btn.className = 'px-2.5 py-1.5 rounded-lg border border-emerald-500/50 bg-emerald-500/20 text-[11px] font-bold text-emerald-200 inline-flex items-center gap-1';
+          playAlertChime();
+        } else {
+          lbl.textContent = '소리 OFF';
+          btn.className = 'px-2.5 py-1.5 rounded-lg border border-desk-border bg-desk-card2 hover:bg-slate-800 text-[11px] font-semibold text-slate-200 inline-flex items-center gap-1';
+        }
+      });
+
+      document.getElementById('btnClearAlerts')?.addEventListener('click', () => {
+        alertLog = [];
+        alertSentSet.clear();
+        renderAlertFeed();
+      });
       document.getElementById('btnReloadScan').addEventListener('click', () => loadScanResults(false));
       document.getElementById('inpScanFile').addEventListener('change', e => {
         const file = e.target.files?.[0];
