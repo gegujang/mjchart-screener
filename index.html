@@ -962,6 +962,19 @@
         </button>
       </div>
 
+      <!-- Timeframe Selector (Daily / Weekly / Minute) -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5" id="cmTfBar">
+          <button type="button" data-tf="day" class="cm-tf-btn px-2.5 py-1 rounded-lg border border-red-500 bg-red-500/20 text-white text-xs font-bold">일봉</button>
+          <button type="button" data-tf="week" class="cm-tf-btn px-2.5 py-1 rounded-lg border border-desk-border bg-desk-card2 text-slate-200 hover:bg-slate-800 text-xs font-semibold">주봉</button>
+          <button type="button" data-tf="min:1" class="cm-tf-btn px-2.5 py-1 rounded-lg border border-desk-border bg-desk-card2 text-slate-200 hover:bg-slate-800 text-xs font-semibold">1분</button>
+          <button type="button" data-tf="min:3" class="cm-tf-btn px-2.5 py-1 rounded-lg border border-desk-border bg-desk-card2 text-slate-200 hover:bg-slate-800 text-xs font-semibold">3분</button>
+          <button type="button" data-tf="min:5" class="cm-tf-btn px-2.5 py-1 rounded-lg border border-desk-border bg-desk-card2 text-slate-200 hover:bg-slate-800 text-xs font-semibold">5분</button>
+          <button type="button" data-tf="min:10" class="cm-tf-btn px-2.5 py-1 rounded-lg border border-desk-border bg-desk-card2 text-slate-200 hover:bg-slate-800 text-xs font-semibold">10분</button>
+        </div>
+        <span id="cmTfStatus" class="text-[11px] text-desk-muted">60거래일 일봉</span>
+      </div>
+
       <!-- MA legend & toggles -->
       <div id="cmControls" class="flex flex-wrap items-center gap-3 text-xs">
         <label class="inline-flex items-center gap-1.5 cursor-pointer text-amber-300 font-medium"><input type="checkbox" class="cm-ma-toggle accent-amber-400" data-ma="5" checked />5일선</label>
@@ -1300,6 +1313,117 @@
     let pendingDeleteId = null;
     let activeTicker = null;
     let modalStock = null;
+    let modalTf = 'day';
+    let modalCustomChart = null;
+    let kiwoomCursor = 0;
+
+    function aggregateWeeklyCandles(dailyCandles) {
+      if (!Array.isArray(dailyCandles) || dailyCandles.length === 0) return [];
+      const groups = new Map();
+      dailyCandles.forEach(([dt, o, h, l, c, v]) => {
+        const d = new Date(dt);
+        if (isNaN(d.getTime())) return;
+        // 월요일 기준 주차 키 계산
+        const day = d.getDay();
+        const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+        const mon = new Date(d.getFullYear(), d.getMonth(), diff);
+        const wkKey = `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, '0')}-${String(mon.getDate()).padStart(2, '0')}`;
+        if (!groups.has(wkKey)) {
+          groups.set(wkKey, [wkKey, o, h, l, c, v]);
+        } else {
+          const g = groups.get(wkKey);
+          g[2] = Math.max(g[2], h);
+          g[3] = Math.min(g[3], l);
+          g[4] = c;
+          g[5] += v;
+        }
+      });
+      return Array.from(groups.values());
+    }
+
+    function updateCmTfButtons() {
+      document.querySelectorAll('.cm-tf-btn').forEach(btn => {
+        const active = btn.dataset.tf === modalTf;
+        btn.className = active
+          ? 'cm-tf-btn px-2.5 py-1 rounded-lg border border-red-500 bg-red-500/20 text-white text-xs font-bold'
+          : 'cm-tf-btn px-2.5 py-1 rounded-lg border border-desk-border bg-desk-card2 text-slate-200 hover:bg-slate-800 text-xs font-semibold';
+      });
+    }
+
+    async function loadModalChartForTf(tf, silent = false) {
+      if (!modalStock) return;
+      modalTf = tf;
+      updateCmTfButtons();
+      const statusEl = document.getElementById('cmTfStatus');
+      const canvasWrap = document.getElementById('cmCanvasWrap');
+      const emptyEl = document.getElementById('cmEmpty');
+      const ctrlEl = document.getElementById('cmControls');
+
+      const baseDaily = scanData?.charts?.[modalStock.ticker];
+
+      if (tf === 'day') {
+        modalCustomChart = null;
+        if (baseDaily && Array.isArray(baseDaily.candles) && baseDaily.candles.length > 0) {
+          canvasWrap.classList.remove('hidden');
+          ctrlEl.classList.remove('hidden');
+          emptyEl.classList.add('hidden');
+          if (statusEl) statusEl.textContent = kiwoomLiveOn ? `일봉 · 실시간 연동 (${new Date().toTimeString().slice(0, 8)})` : `${baseDaily.candles.length}거래일 일봉`;
+          requestAnimationFrame(() => drawCandleChart('cmCandleCanvas', 'cmCandleTip', baseDaily, getMaToggleState('.cm-ma-toggle')));
+        } else {
+          canvasWrap.classList.add('hidden');
+          ctrlEl.classList.add('hidden');
+          emptyEl.classList.remove('hidden');
+          if (statusEl) statusEl.textContent = '일봉 데이터 없음';
+        }
+        return;
+      }
+
+      if (tf === 'week') {
+        if (!silent && statusEl) statusEl.textContent = '주봉 불러오는 중...';
+        try {
+          const res = await fetch(`${KIWOOM_LOCAL_BASE}/api/chart?code=${encodeURIComponent(modalStock.ticker)}&type=week`, { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (Array.isArray(data.candles) && data.candles.length > 0) {
+            modalCustomChart = { candles: data.candles, ma240: null, prevMaxVol: Math.max(...data.candles.slice(0, -1).map(c => c[5]), 1) };
+            canvasWrap.classList.remove('hidden'); ctrlEl.classList.remove('hidden'); emptyEl.classList.add('hidden');
+            if (statusEl) statusEl.textContent = `키움 주봉 ${data.candles.length}주 · ${data.fetchedAt || ''}`;
+            requestAnimationFrame(() => drawCandleChart('cmCandleCanvas', 'cmCandleTip', modalCustomChart, getMaToggleState('.cm-ma-toggle')));
+            return;
+          }
+        } catch (e) {}
+        // 폴백: 일봉 데이터에서 자동 주봉 집계
+        const wkCandles = aggregateWeeklyCandles(baseDaily?.candles || []);
+        if (wkCandles.length > 0) {
+          modalCustomChart = { candles: wkCandles, ma240: null, prevMaxVol: Math.max(...wkCandles.map(c => c[5]), 1) };
+          canvasWrap.classList.remove('hidden'); ctrlEl.classList.remove('hidden'); emptyEl.classList.add('hidden');
+          if (statusEl) statusEl.textContent = `주봉 ${wkCandles.length}주 (일봉 집계)`;
+          requestAnimationFrame(() => drawCandleChart('cmCandleCanvas', 'cmCandleTip', modalCustomChart, getMaToggleState('.cm-ma-toggle')));
+        } else {
+          canvasWrap.classList.add('hidden'); ctrlEl.classList.add('hidden'); emptyEl.classList.remove('hidden');
+          if (statusEl) statusEl.textContent = '주봉 데이터 없음';
+        }
+        return;
+      }
+
+      // 분봉 (min:1, min:3, min:5, min:10)
+      const tic = tf.split(':')[1] || '5';
+      if (!silent && statusEl) statusEl.textContent = `${tic}분봉 불러오는 중...`;
+      try {
+        const res = await fetch(`${KIWOOM_LOCAL_BASE}/api/chart?code=${encodeURIComponent(modalStock.ticker)}&type=min&tic=${encodeURIComponent(tic)}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!Array.isArray(data.candles) || data.candles.length === 0) throw new Error('empty');
+        modalCustomChart = { candles: data.candles, ma240: null, prevMaxVol: Math.max(...data.candles.slice(0, -1).map(c => c[5]), 1) };
+        canvasWrap.classList.remove('hidden'); ctrlEl.classList.remove('hidden'); emptyEl.classList.add('hidden');
+        if (statusEl) statusEl.textContent = `키움 ${tic}분봉 (${data.candles.length}봉) · ${data.fetchedAt || ''}`;
+        requestAnimationFrame(() => drawCandleChart('cmCandleCanvas', 'cmCandleTip', modalCustomChart, getMaToggleState('.cm-ma-toggle')));
+      } catch (e) {
+        modalCustomChart = null;
+        if (statusEl) statusEl.textContent = `분봉 조회 실패 (새 .exe/서버 8787 필요)`;
+        if (!silent) showToast('분봉 차트는 새로 업데이트된 Kiwoom Realtime Local 서버(8787)가 켜져 있어야 합니다.', true);
+      }
+    }
     let chartInstances = {};
 
     function loadStorage(key, fallback) {
@@ -2790,7 +2914,7 @@
         for (let t = 0; t < tickCount; t++) {
           const idx = Math.round((t * (candles.length - 1)) / Math.max(1, tickCount - 1));
           const cx = padL + step * idx + step / 2;
-          const lbl = String(candles[idx][0] || '').slice(5);
+          const rawLbl = String(candles[idx][0] || ''); const lbl = rawLbl.includes(' ') ? rawLbl.split(' ')[1] : rawLbl.slice(5);
           ctx.fillText(lbl, cx, height - 6);
         }
 
@@ -2936,18 +3060,10 @@
       modal.classList.remove('hidden');
       modal.classList.add('flex');
 
-      if (chartObj && Array.isArray(chartObj.candles) && chartObj.candles.length > 0) {
-        canvasWrap.classList.remove('hidden');
-        ctrlEl.classList.remove('hidden');
-        emptyEl.classList.add('hidden');
-        requestAnimationFrame(() => {
-          drawCandleChart('cmCandleCanvas', 'cmCandleTip', chartObj, getMaToggleState('.cm-ma-toggle'));
-        });
-      } else {
-        canvasWrap.classList.add('hidden');
-        ctrlEl.classList.add('hidden');
-        emptyEl.classList.remove('hidden');
-      }
+      modalTf = 'day';
+      modalCustomChart = null;
+      updateCmTfButtons();
+      loadModalChartForTf('day', true);
       if (window.lucide) lucide.createIcons();
     }
 
@@ -3191,24 +3307,33 @@
     }
 
     function collectVisibleLiveTickers() {
-      const set = new Set();
-      getMorningCandidates(false).slice(0, 15).forEach(s => { if (s && s.ticker) set.add(s.ticker); });
-      if (scanData) {
-        if (!showDetailLaws) {
-          const cg = getCoreGroups().find(g => g.id === selectedCoreId);
-          (cg?.lawIds || []).forEach(lid => {
-            (scanData.laws[lid]?.stocks || []).slice(0, 10).forEach(s => { if (s && s.ticker) set.add(s.ticker); });
-          });
-        } else if (selectedLawId && scanData.laws[selectedLawId]) {
-          (scanData.laws[selectedLawId].stocks || []).slice(0, 15).forEach(s => { if (s && s.ticker) set.add(s.ticker); });
+      const priority = [];
+      const addP = t => { if (t && !priority.includes(t)) priority.push(t); };
+      // 1순위: 현재 열린 차트 모달 종목 / 진단기 종목
+      if (modalStock && !document.getElementById('chartModal')?.classList.contains('hidden')) addP(modalStock.ticker);
+      if (activeTicker && !document.getElementById('tab-screener')?.classList.contains('hidden')) addP(activeTicker);
+      // 2순위: 아침 8시 전 TOP 후보
+      getMorningCandidates(false).slice(0, 15).forEach(s => addP(s?.ticker));
+
+      // 3순위: 전체 스캔 종목 순환 배치 (한 번에 최대 30개씩 전종목 커버)
+      const allTickers = Object.keys(currentStocksMap).filter(t => !priority.includes(t));
+      const batchSize = Math.max(5, 30 - priority.length);
+      const picked = [];
+      if (allTickers.length > 0) {
+        for (let i = 0; i < Math.min(batchSize, allTickers.length); i++) {
+          picked.push(allTickers[(kiwoomCursor + i) % allTickers.length]);
         }
+        kiwoomCursor = (kiwoomCursor + batchSize) % allTickers.length;
       }
-      return Array.from(set).slice(0, 25);
+      return {
+        batch: [...priority, ...picked].slice(0, 30),
+        total: priority.length + allTickers.length,
+      };
     }
 
     async function pollKiwoomLive() {
       if (!kiwoomLiveOn || kiwoomInFlight) return;
-      const tickers = collectVisibleLiveTickers();
+      const { batch: tickers, total: totalAll } = collectVisibleLiveTickers();
       if (tickers.length === 0) {
         setKiwoomUi('on', '조회할 종목 없음');
         return;
@@ -3291,13 +3416,10 @@
           renderScreenerChart();
         }
         if (modalStock && !document.getElementById('chartModal')?.classList.contains('hidden')) {
-          const chartObj = scanData?.charts?.[modalStock.ticker];
-          if (chartObj && Array.isArray(chartObj.candles) && chartObj.candles.length > 0) {
-            drawCandleChart('cmCandleCanvas', 'cmCandleTip', chartObj, getMaToggleState('.cm-ma-toggle'));
-          }
+          loadModalChartForTf(modalTf, true);
         }
         const ts = (data.updatedAt || '').slice(11, 19) || new Date().toTimeString().slice(0, 8);
-        setKiwoomUi('on', `${updatedCount}종목 갱신 · ${ts}`);
+        setKiwoomUi('on', `전종목 순환 ${updatedCount}/${totalAll}개 · ${ts}`);
       } catch (e) {
         setKiwoomUi('err', '로컬 서버(8787) 미응답');
       } finally {
@@ -3646,6 +3768,9 @@
         closeChartModal();
         switchTab('routine');
         showToast(`'${modalStock.name}' 현재가를 3-3-4 분할 매수 계산기에 넣었습니다.`);
+      });
+      document.querySelectorAll('.cm-tf-btn').forEach(btn => {
+        btn.addEventListener('click', () => loadModalChartForTf(btn.dataset.tf, false));
       });
       document.querySelectorAll('.cm-ma-toggle').forEach(el => {
         el.addEventListener('change', () => {
