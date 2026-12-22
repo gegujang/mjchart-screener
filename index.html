@@ -3246,6 +3246,25 @@
           if (currentStocksMap[ticker]) patchStock(currentStocksMap[ticker]);
           (scanData?.topCandidates || []).forEach(patchStock);
           Object.values(scanData?.laws || {}).forEach(law => (law.stocks || []).forEach(patchStock));
+
+          // 오늘자 캔들(시가·고가·저가·현재가·거래량)도 실시간 반영
+          if (scanData && scanData.charts && scanData.charts[ticker] && Array.isArray(scanData.charts[ticker].candles) && scanData.charts[ticker].candles.length > 0) {
+            const candles = scanData.charts[ticker].candles;
+            const now = new Date();
+            const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            const o = q.open > 0 ? q.open : q.price;
+            const h = q.high > 0 ? Math.max(q.high, q.price) : q.price;
+            const l = q.low > 0 ? Math.min(q.low, q.price) : q.price;
+            const v = q.volume > 0 ? q.volume : (candles[candles.length - 1][5] || 0);
+            const liveCandle = [todayStr, o, h, l, q.price, v];
+            const last = candles[candles.length - 1];
+            if (last[0] === todayStr) {
+              candles[candles.length - 1] = liveCandle;
+            } else if (String(last[0]) < todayStr) {
+              candles.push(liveCandle);
+              if (candles.length > 70) candles.shift();
+            }
+          }
           const updatedStk = currentStocksMap[ticker];
           if (updatedStk) {
             const newCenter = updatedStk.centerRatio || 0;
@@ -3267,6 +3286,16 @@
 
         renderMorningCandidates();
         renderSelectedLawTable();
+        // 열려 있는 진단기 차트·상세 차트 모달도 실시간 재그리기
+        if (activeTicker && !document.getElementById('tab-screener')?.classList.contains('hidden')) {
+          renderScreenerChart();
+        }
+        if (modalStock && !document.getElementById('chartModal')?.classList.contains('hidden')) {
+          const chartObj = scanData?.charts?.[modalStock.ticker];
+          if (chartObj && Array.isArray(chartObj.candles) && chartObj.candles.length > 0) {
+            drawCandleChart('cmCandleCanvas', 'cmCandleTip', chartObj, getMaToggleState('.cm-ma-toggle'));
+          }
+        }
         const ts = (data.updatedAt || '').slice(11, 19) || new Date().toTimeString().slice(0, 8);
         setKiwoomUi('on', `${updatedCount}종목 갱신 · ${ts}`);
       } catch (e) {
