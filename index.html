@@ -109,7 +109,11 @@
 
       <!-- Single-line responsive tabs -->
       <nav class="flex items-center gap-1.5 overflow-x-auto scrollbar-thin pb-0.5 lg:pb-0" aria-label="주요 메뉴">
-        <button data-tab="scanner" class="tab-btn active shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap">
+        <button data-tab="picks" class="tab-btn active shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-100 hover:bg-slate-800/80 whitespace-nowrap">
+          <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i><span>최종 추천주</span>
+          <span id="navPicksCount" class="ml-0.5 inline-flex items-center justify-center rounded-full bg-amber-500/30 px-1.5 py-0.5 text-[10px] font-bold text-amber-100">-</span>
+        </button>
+        <button data-tab="scanner" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap">
           <i data-lucide="radar" class="w-4 h-4"></i><span>법칙별 검색</span>
           <span id="navScanCount" class="ml-0.5 inline-flex items-center justify-center rounded-full bg-red-900/60 px-1.5 py-0.5 text-[10px] font-bold text-red-100">-</span>
         </button>
@@ -141,8 +145,73 @@
   </header>
 
   <main class="mx-auto max-w-7xl px-3 sm:px-6 py-5 sm:py-6">
+    <!-- TAB -1: FINAL RECOMMENDED STOCKS (CORE RESULT) -->
+    <section id="tab-picks" class="space-y-4">
+      <div class="rounded-2xl border border-amber-500/40 bg-gradient-to-br from-slate-900 via-desk-card to-red-950/30 p-4 sm:p-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+              <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i>최종 추천주 (종합 스코어링 핵심 결과)
+            </h2>
+            <span class="rounded-full border border-red-500/40 bg-red-500/15 px-2.5 py-0.5 text-[10px] font-bold text-red-200">거시국면 A3→B1 긴축 재개 · 선별 분할 대응</span>
+          </div>
+          <p id="picksStatusText" class="text-xs text-slate-300 leading-relaxed">
+            매집법칙 점수(30) + 횡보매집봉·매물소화(25) + 당일 이슈·시황뉴스(20) + 외인·기관 연속수급(15) − 경고 감점(20)을 실시간 통합 산정합니다.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button type="button" id="btnRefreshAllPicks" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-extrabold text-slate-950 inline-flex items-center gap-1.5 transition">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>실시간 통합 재계산
+          </button>
+          <button type="button" id="btnPicksGotoTiming" class="px-3 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-bold text-emerald-200 inline-flex items-center gap-1.5 transition">
+            <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>호가 타이밍 보기
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5" id="picksFilterBtns">
+          <button type="button" data-pfilter="all" class="picks-f-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-500/60 bg-amber-500/20 text-amber-100">전체 추천</button>
+          <button type="button" data-pfilter="top" class="picks-f-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800">핵심 상위 (60점↑)</button>
+          <button type="button" data-pfilter="both" class="picks-f-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800">매집+이슈 동시</button>
+          <button type="button" data-pfilter="pattern" class="picks-f-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800">횡보매집봉·매물소화</button>
+          <button type="button" data-pfilter="issue_only" class="picks-f-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800">법칙 외 이슈급등</button>
+        </div>
+        <span id="picksMetaText" class="text-[11px] text-desk-muted">데이터 계산 대기 중...</span>
+      </div>
+
+      <!-- Top 3 Highlight Cards -->
+      <div id="picksTop3" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+
+      <!-- Full Ranked Table -->
+      <div class="rounded-2xl border border-desk-border bg-desk-card overflow-hidden">
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-desk-border bg-slate-950/70 text-[11px] uppercase text-desk-muted">
+                <th class="px-3 py-2.5 text-center w-12">순위</th>
+                <th class="px-3 py-2.5 min-w-[140px]">종목명 / 코드</th>
+                <th class="px-3 py-2.5 text-center whitespace-nowrap">종합점수</th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap">현재가 / 등락률</th>
+                <th class="px-3 py-2.5 min-w-[260px]">선정 근거 (모든 조건 통합)</th>
+                <th class="px-3 py-2.5 text-right whitespace-nowrap">실행</th>
+              </tr>
+            </thead>
+            <tbody id="picksTableBody" class="divide-y divide-desk-border/60">
+              <tr><td colspan="6" class="px-4 py-10 text-center text-xs text-desk-muted">스캔 데이터를 불러오는 중입니다...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-desk-border/70 bg-slate-950/50 px-3.5 py-2.5 text-[11px] text-desk-muted leading-relaxed">
+        ※ <b>참고 안내:</b> 본 최종 추천주는 <b>공개 데이터·조건식·수급·뉴스를 기계적으로 점수화한 후보 목록</b>이며 투자 권유가 아닙니다. 진입 전 <b>이슈종목 탭의 리스크 체크리스트(CB·BW·투자경고·적자)</b>와 <b>타이밍 탭의 실시간 호가창</b>을 반드시 확인하세요. 행을 <b>두 번 클릭</b>하면 일봉·주봉·분봉 차트가 열립니다.
+      </div>
+    </section>
+
     <!-- TAB 0: LAW-BY-LAW SCANNER -->
-    <section id="tab-scanner" class="space-y-4">
+    <section id="tab-scanner" class="hidden space-y-4">
       <!-- Status & Upload Bar -->
       <div class="rounded-2xl border border-desk-border bg-desk-card p-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div class="space-y-1">
@@ -2582,9 +2651,10 @@
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabName);
       });
-      ['scanner', 'issues', 'timing', 'screener', 'watchlist', 'handbook', 'macro', 'routine'].forEach(t => {
+      ['picks', 'scanner', 'issues', 'timing', 'screener', 'watchlist', 'handbook', 'macro', 'routine'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
       });
+      if (tabName === 'picks') { renderFinalPicks(); }
       if (tabName === 'timing') { renderTimingCandidates(); }
       if (tabName === 'issues' && !issueLoadedOnce && !issueInFlight) {
         fetchIssuesLive(true);
@@ -3825,6 +3895,7 @@
 
         renderMorningCandidates();
         renderSelectedLawTable();
+        if (typeof renderFinalPicks === 'function') renderFinalPicks();
         // 열려 있는 진단기 차트·상세 차트 모달도 실시간 재그리기
         if (activeTicker && !document.getElementById('tab-screener')?.classList.contains('hidden')) {
           renderScreenerChart();
@@ -4211,6 +4282,7 @@
       // 이슈종목 탭 이벤트 바인딩
       initIssuesTab();
       initTimingTab();
+      initPicksTab();
       if (window.lucide) lucide.createIcons();
     });
 
@@ -4220,6 +4292,7 @@
     let issueMarket = '000';
     let issueSource = 'upper';
     let issueInvestorMap = {};
+    let mktNewsStockMap = {};
     let issueLiveOn = false;
     let issueTimer = null;
     let issueInFlight = false;
@@ -4518,6 +4591,7 @@
         issueLastUpdated = (data.updatedAt || '').slice(11, 19) || new Date().toTimeString().slice(0, 8);
         if (banner) banner.classList.add('hidden');
         renderIssuesTable();
+        if (typeof renderFinalPicks === 'function') renderFinalPicks();
         const apiLabel = issueSource === 'qty' ? 'ka10023 거래량급증' : (issueSource === 'val' ? 'ka10032 거래대금상위' : 'ka10027 등락률상위');
         setIssueUi(issueLiveOn ? 'on' : 'off', `키움 ${apiLabel}(${data.mode || '실전'}) + 네이버 뉴스 · ${issueItems.length}종목 수신 (${issueLastUpdated})`);
       } catch (err) {
@@ -4545,6 +4619,7 @@
         const data = await res.json();
         issueInvestorMap = { ...issueInvestorMap, ...(data.investors || {}) };
         renderIssuesTable();
+        if (typeof renderFinalPicks === 'function') renderFinalPicks();
         setIssueUi(issueLiveOn ? 'on' : 'off', `외인·기관 수급(ka10059) 반영 완료 · ${(data.updatedAt || '').slice(11, 19)}`);
         showToast('외인·기관 연속 순매수 데이터를 반영했습니다.');
       } catch (e) {
@@ -4567,6 +4642,15 @@
             : `시황뉴스 오류 (HTTP ${res.status}): ${data.error || '원인 미상'}`);
         }
         const items = Array.isArray(data.news) ? data.news : [];
+        mktNewsStockMap = {};
+        items.forEach(n => {
+          (n.stocks || []).forEach(st => {
+            if (!st || !st.ticker) return;
+            if (!mktNewsStockMap[st.ticker]) mktNewsStockMap[st.ticker] = [];
+            mktNewsStockMap[st.ticker].push(n.title || '');
+          });
+        });
+        if (typeof renderFinalPicks === 'function') renderFinalPicks();
         if (items.length === 0) {
           listEl.innerHTML = '<div class="rounded-xl border border-desk-border/60 bg-slate-950/60 px-3 py-4 text-xs text-desk-muted md:col-span-2 text-center">현재 조회된 시황 뉴스가 없습니다.</div>';
         } else {
@@ -4640,6 +4724,323 @@
         if (issueTimer) { clearInterval(issueTimer); issueTimer = null; }
         setIssueUi('off', issueLastUpdated ? `실시간 일시정지 (마지막 수신 ${issueLastUpdated})` : '이슈 실시간 OFF');
       }
+    }
+
+    // =========================================================================
+    // 8.6 FINAL RECOMMENDED STOCKS (ALL CONDITIONS INTEGRATED)
+    // =========================================================================
+    let picksFilter = 'all';
+
+    function checkBoxHammerForPicks(ticker) {
+      const matched = currentStocksMap[ticker];
+      const cObj = scanData?.charts?.[ticker];
+      const cArr = cObj?.candles;
+      if (!Array.isArray(cArr) || cArr.length < 20) {
+        return !!(matched && Array.isArray(matched.laws) && matched.laws.includes('p_hammer'));
+      }
+      const box = cArr.slice(-40);
+      const hi40 = Math.max(...box.map(c => c[2] || 0));
+      const lo40 = Math.min(...box.map(c => c[3] || Infinity));
+      const lastClose = cArr[cArr.length - 1][4] || 0;
+      const ma240 = matched?.ma240 || cObj?.ma240 || 0;
+      const ma480 = matched?.ma480 || cObj?.ma480 || 0;
+      const isBox = lo40 > 0 && ((hi40 - lo40) / lo40) <= 0.35;
+      const nearLongMa = (ma240 > 0 && Math.abs(lastClose - ma240) / ma240 <= 0.18) ||
+                         (ma480 > 0 && Math.abs(lastClose - ma480) / ma480 <= 0.18);
+      if (!isBox && !nearLongMa) return false;
+      const vols20 = cArr.slice(-25, -5).map(c => c[5] || 0);
+      const avgVol = vols20.length ? (vols20.reduce((a, b) => a + b, 0) / vols20.length) : 0;
+      return cArr.slice(-15).some(c => {
+        const [, o, h, l, cl, v] = c;
+        const rng = h - l;
+        if (!rng || rng <= 0) return false;
+        const upper = h - Math.max(o, cl);
+        const body = Math.abs(cl - o);
+        return upper >= rng * 0.4 && upper >= body * 1.5 && (avgVol <= 0 || v >= avgVol * 1.5);
+      });
+    }
+
+    function checkVolDigestForPicks(ticker) {
+      const cArr = scanData?.charts?.[ticker]?.candles;
+      if (!Array.isArray(cArr) || cArr.length < 25) return false;
+      const recent = cArr.slice(-30);
+      for (let i = 10; i < recent.length - 2; i++) {
+        const prevSlice = recent.slice(Math.max(0, i - 15), i);
+        const avgPrevV = prevSlice.reduce((a, c) => a + (c[5] || 0), 0) / prevSlice.length;
+        const [, spO, , , spC, spV] = recent[i];
+        if (avgPrevV <= 0 || spV < avgPrevV * 2.2) continue;
+        const mid = (spO + spC) / 2;
+        const after = recent.slice(i + 1);
+        const heldLow = after.every(c => (c[4] || 0) >= mid * 0.985);
+        const avgAfterV = after.reduce((a, c) => a + (c[5] || 0), 0) / after.length;
+        if (heldLow && avgAfterV <= spV * 0.75) return true;
+      }
+      return false;
+    }
+
+    function buildFinalPicksList() {
+      const merged = new Map();
+      const upsert = (ticker, obj) => {
+        if (!ticker) return;
+        const prev = merged.get(ticker) || {};
+        merged.set(ticker, { ...prev, ...obj, ticker });
+      };
+
+      // 1) All stocks from scanner (법칙별 검색)
+      Object.values(currentStocksMap || {}).forEach(s => {
+        upsert(s.ticker, {
+          name: s.name, market: s.market || 'KRX',
+          price: s.price || 0, chgPct: Number(s.chgPct || 0),
+          tradingValEok: Number(s.tradingValEok || 0),
+          autoScore: Number(s.autoScore || 0),
+          laws: Array.isArray(s.laws) ? s.laws : [],
+          news: Array.isArray(s.news) ? s.news : [],
+          raw: s,
+        });
+      });
+
+      // 2) Live issue / surge stocks (이슈종목)
+      (issueItems || []).forEach(r => {
+        const prev = merged.get(r.ticker);
+        upsert(r.ticker, {
+          name: r.name || prev?.name || r.ticker,
+          market: r.market || prev?.market || 'KRX',
+          price: r.price || prev?.price || 0,
+          chgPct: Number(r.chgPct ?? prev?.chgPct ?? 0),
+          tradingValEok: r.tradingValEok || prev?.tradingValEok || 0,
+          news: (Array.isArray(r.news) && r.news.length) ? r.news : (prev?.news || []),
+          isLiveIssue: true,
+          surgePct: Number(r.surgePct || 0),
+          raw: prev?.raw || issueRowToStock(r),
+        });
+      });
+
+      const warnIds = ['m_10_break', 'p_ddong', 'v_stair_warn'];
+      const boostIds = ['combo', 'v_center', 'v_daebak'];
+      const results = [];
+
+      merged.forEach(item => {
+        const laws = item.laws || [];
+        const hasLaws = laws.length > 0;
+        const hasHammer = checkBoxHammerForPicks(item.ticker);
+        const hasDigest = checkVolDigestForPicks(item.ticker);
+        const hasMktNews = !!(mktNewsStockMap[item.ticker] && mktNewsStockMap[item.ticker].length > 0);
+        const hasStockNews = Array.isArray(item.news) && item.news.length > 0;
+        const isIssue = !!item.isLiveIssue;
+        const inv = issueInvestorMap[item.ticker];
+
+        // 1) 매집법칙 점수 (최대 30)
+        let sLaw = 0;
+        if (hasLaws) {
+          sLaw = Math.min(22, Math.round((item.autoScore || 0) * 0.22));
+          if (laws.some(l => boostIds.includes(l))) sLaw = Math.min(30, sLaw + 8);
+        }
+        // 2) 매집·이상 수급 패턴 (최대 25)
+        let sPat = (hasHammer ? 12 : 0) + (hasDigest ? 13 : 0);
+        // 3) 당일 이슈·시황뉴스 (최대 20)
+        let sIssue = 0;
+        if (isIssue) sIssue += 10;
+        if (hasMktNews) sIssue += 8;
+        else if (hasStockNews) sIssue += 5;
+        if (isIssue && !hasStockNews && item.chgPct >= 3) sIssue += 4; // 무뉴스 급등
+        sIssue = Math.min(20, sIssue);
+        // 4) 연속 수급 유입 (최대 15)
+        let sInv = 0;
+        if (inv && !inv.error) {
+          if (inv.dualStreak >= 1) sInv = 15;
+          else if (inv.frgnStreak >= 3 || inv.orgnStreak >= 3) sInv = 13;
+          else if (inv.frgnStreak >= 2 || inv.orgnStreak >= 2 || inv.etcStreak >= 2) sInv = 9;
+          else if (inv.sum5Frgn + inv.sum5Orgn > 0) sInv = 4;
+        }
+        // 5) 경고 감점 (최대 -20)
+        const hitWarns = laws.filter(l => warnIds.includes(l));
+        const penalty = Math.min(20, hitWarns.length * 7);
+
+        const total = Math.max(0, Math.min(100, sLaw + sPat + sIssue + sInv - penalty));
+        if (total < 15 && !isIssue && !hasHammer && !hasDigest) return;
+
+        const grade = total >= 70 ? 'S' : (total >= 55 ? 'A' : (total >= 40 ? 'B' : 'C'));
+        results.push({
+          ...item, total, grade, sLaw, sPat, sIssue, sInv, penalty,
+          hasLaws, hasHammer, hasDigest, hasMktNews, hasStockNews, isIssue, hitWarns, inv,
+        });
+      });
+
+      results.sort((a, b) => (b.total - a.total) || (b.chgPct - a.chgPct));
+      return results;
+    }
+
+    function renderFinalPicks() {
+      const tbody = document.getElementById('picksTableBody');
+      const top3El = document.getElementById('picksTop3');
+      const countEl = document.getElementById('navPicksCount');
+      const metaEl = document.getElementById('picksMetaText');
+      if (!tbody || !top3El) return;
+
+      const all = buildFinalPicksList();
+      const filtered = all.filter(it => {
+        if (picksFilter === 'top') return it.total >= 60;
+        if (picksFilter === 'both') return it.hasLaws && (it.isIssue || it.hasMktNews);
+        if (picksFilter === 'pattern') return it.hasHammer || it.hasDigest;
+        if (picksFilter === 'issue_only') return it.isIssue && !it.hasLaws;
+        return true;
+      });
+
+      if (countEl) countEl.textContent = all.length > 0 ? String(Math.min(all.length, 99)) : '-';
+      if (metaEl) metaEl.textContent = `후보 ${filtered.length}개 (전체 통합 ${all.length}개 · 실시간 이슈 ${issueItems.length}건 · 수급 ${Object.keys(issueInvestorMap).length}건 반영)`;
+
+      // Top 3 cards
+      const top3 = filtered.slice(0, 3);
+      if (top3.length === 0) {
+        top3El.innerHTML = '';
+      } else {
+        top3El.innerHTML = top3.map((it, i) => {
+          const chgCls = it.chgPct > 0 ? 'text-red-400' : (it.chgPct < 0 ? 'text-blue-400' : 'text-slate-200');
+          const gCls = it.grade === 'S' ? 'bg-red-500/25 border-red-400/50 text-red-100' : (it.grade === 'A' ? 'bg-amber-500/25 border-amber-400/50 text-amber-100' : 'bg-slate-800 border-slate-600 text-slate-200');
+          return `
+            <div class="rounded-2xl border border-amber-500/35 bg-desk-card p-3.5 flex flex-col justify-between gap-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[10px] font-bold text-amber-300">TOP ${i + 1} · ${escapeHtml(it.market)}</span>
+                  <h3 class="text-sm font-extrabold text-white mt-0.5">${escapeHtml(it.name)} <span class="text-[11px] font-normal text-desk-muted">${it.ticker}</span></h3>
+                </div>
+                <span class="rounded-xl border px-2.5 py-1 text-xs font-extrabold ${gCls}">${it.grade} · ${it.total}점</span>
+              </div>
+              <div class="flex items-baseline justify-between">
+                <span class="text-sm font-bold text-slate-100">${(it.price || 0).toLocaleString('ko-KR')}원</span>
+                <span class="text-xs font-extrabold ${chgCls}">${it.chgPct > 0 ? '+' : ''}${it.chgPct}%</span>
+              </div>
+              <div class="flex flex-wrap gap-1 text-[10px]">
+                ${it.hasLaws ? `<span class="rounded bg-red-500/20 text-red-200 px-1.5 py-0.5 font-bold">법칙${it.laws.length}개</span>` : ''}
+                ${it.hasHammer ? '<span class="rounded bg-purple-500/20 text-purple-200 px-1.5 py-0.5 font-bold">횡보매집봉</span>' : ''}
+                ${it.hasDigest ? '<span class="rounded bg-emerald-500/20 text-emerald-200 px-1.5 py-0.5 font-bold">매물소화</span>' : ''}
+                ${it.isIssue ? '<span class="rounded bg-amber-500/20 text-amber-200 px-1.5 py-0.5 font-bold">이슈급등</span>' : ''}
+                ${it.hasMktNews ? '<span class="rounded bg-sky-500/20 text-sky-200 px-1.5 py-0.5 font-bold">시황뉴스</span>' : ''}
+                ${it.sInv >= 9 ? '<span class="rounded bg-sky-500/30 text-sky-100 px-1.5 py-0.5 font-bold">연속수급</span>' : ''}
+                ${it.hitWarns.length ? `<span class="rounded bg-blue-500/20 text-blue-200 px-1.5 py-0.5 font-bold">경고 -${it.penalty}</span>` : ''}
+              </div>
+              <div class="flex gap-1.5 pt-1 border-t border-desk-border/60">
+                <button type="button" data-pk-timing="${it.ticker}" class="flex-1 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-[11px] font-bold text-emerald-100">호가 타이밍</button>
+                <button type="button" data-pk-chart="${it.ticker}" class="flex-1 py-1.5 rounded-lg border border-red-500/40 bg-red-500/15 hover:bg-red-500/25 text-[11px] font-bold text-red-100">상세 차트</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      const showRows = filtered.slice(0, 40);
+      if (showRows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-10 text-center text-xs text-desk-muted">현재 조건에 해당하는 최종 추천주가 없습니다. 필터를 <b>전체 추천</b>으로 바꾸거나 <b>실시간 통합 재계산</b>을 눌러보세요.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = showRows.map((it, idx) => {
+        const chgCls = it.chgPct > 0 ? 'text-red-400' : (it.chgPct < 0 ? 'text-blue-400' : 'text-slate-200');
+        const gCls = it.grade === 'S' ? 'bg-red-500/25 text-red-100 border-red-400/50' : (it.grade === 'A' ? 'bg-amber-500/25 text-amber-100 border-amber-400/50' : (it.grade === 'B' ? 'bg-sky-500/20 text-sky-100 border-sky-400/40' : 'bg-slate-800 text-slate-300 border-slate-600'));
+        return `
+          <tr class="pk-row hover:bg-slate-800/45 transition cursor-pointer" data-pk-ticker="${it.ticker}">
+            <td class="px-3 py-2.5 text-center font-bold text-desk-muted">${idx + 1}</td>
+            <td class="px-3 py-2.5">
+              <div class="font-bold text-white">${escapeHtml(it.name)}</div>
+              <div class="text-[11px] text-desk-muted">${it.ticker} · ${escapeHtml(it.market)}</div>
+            </td>
+            <td class="px-3 py-2.5 text-center whitespace-nowrap">
+              <span class="inline-flex items-center rounded-lg border px-2 py-0.5 text-xs font-extrabold ${gCls}">${it.grade} · ${it.total}점</span>
+            </td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap">
+              <div class="font-bold text-slate-100">${(it.price || 0).toLocaleString('ko-KR')}원</div>
+              <div class="text-[11px] font-bold ${chgCls}">${it.chgPct > 0 ? '+' : ''}${it.chgPct}%</div>
+            </td>
+            <td class="px-3 py-2.5">
+              <div class="flex flex-wrap gap-1 text-[10px]">
+                ${it.hasLaws ? `<span class="rounded bg-red-500/20 border border-red-500/30 text-red-200 px-1.5 py-0.5 font-semibold">법칙 ${it.sLaw}점</span>` : ''}
+                ${it.hasHammer ? '<span class="rounded bg-purple-500/20 border border-purple-500/30 text-purple-200 px-1.5 py-0.5 font-semibold">횡보매집봉</span>' : ''}
+                ${it.hasDigest ? '<span class="rounded bg-emerald-500/20 border border-emerald-500/30 text-emerald-200 px-1.5 py-0.5 font-semibold">매물소화</span>' : ''}
+                ${it.isIssue ? `<span class="rounded bg-amber-500/20 border border-amber-500/30 text-amber-200 px-1.5 py-0.5 font-semibold">이슈급등</span>` : ''}
+                ${it.hasMktNews ? '<span class="rounded bg-sky-500/20 border border-sky-500/30 text-sky-200 px-1.5 py-0.5 font-semibold">시황뉴스</span>' : ''}
+                ${it.isIssue && !it.hasStockNews ? '<span class="rounded bg-amber-500/30 text-amber-100 px-1.5 py-0.5 font-semibold">무뉴스폭발</span>' : ''}
+                ${it.sInv >= 9 ? `<span class="rounded bg-sky-500/30 text-sky-100 px-1.5 py-0.5 font-semibold">수급 +${it.sInv}</span>` : ''}
+                ${it.hitWarns.length ? `<span class="rounded bg-blue-500/20 border border-blue-500/30 text-blue-200 px-1.5 py-0.5 font-semibold">경고 -${it.penalty}</span>` : ''}
+              </div>
+            </td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" data-pk-timing="${it.ticker}" class="px-2 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-[11px] font-semibold text-emerald-100">타이밍</button>
+                <button type="button" data-pk-chart="${it.ticker}" class="px-2 py-1 rounded-lg border border-red-500/40 bg-red-500/15 hover:bg-red-500/25 text-[11px] font-semibold text-red-100">차트</button>
+                <button type="button" data-pk-watch="${it.ticker}" class="px-2 py-1 rounded-lg border border-desk-border bg-slate-900 hover:bg-slate-800 text-[11px] font-semibold text-amber-200">+ 관심</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+
+      const bindPickActions = (root) => {
+        root.querySelectorAll('[data-pk-timing]').forEach(b => b.addEventListener('click', e => {
+          e.stopPropagation();
+          openTimingForTicker(b.dataset.pkTiming);
+        }));
+        root.querySelectorAll('[data-pk-chart]').forEach(b => b.addEventListener('click', e => {
+          e.stopPropagation();
+          const it = all.find(x => x.ticker === b.dataset.pkChart);
+          if (it) openChartModal(it.raw || it);
+        }));
+        root.querySelectorAll('[data-pk-watch]').forEach(b => b.addEventListener('click', e => {
+          e.stopPropagation();
+          const it = all.find(x => x.ticker === b.dataset.pkWatch);
+          if (it && typeof addScanStockToWatchlist === 'function') addScanStockToWatchlist(it.raw || it);
+        }));
+      };
+      bindPickActions(top3El);
+      bindPickActions(tbody);
+
+      tbody.querySelectorAll('.pk-row').forEach(tr => {
+        const it = all.find(x => x.ticker === tr.dataset.pkTicker);
+        if (!it) return;
+        const stk = it.raw || it;
+        tr.addEventListener('mouseenter', e => showHoverChart(stk, e.clientX, e.clientY));
+        tr.addEventListener('mousemove', e => showHoverChart(stk, e.clientX, e.clientY));
+        tr.addEventListener('mouseleave', () => hideHoverChart());
+        tr.addEventListener('dblclick', e => {
+          if (e.target.closest('button')) return;
+          hideHoverChart();
+          openChartModal(stk);
+        });
+      });
+    }
+
+    async function refreshAllPicksLive() {
+      const st = document.getElementById('picksStatusText');
+      if (st) st.textContent = '이슈종목(ka10027) → 종합시황뉴스 → 외인·기관 수급(ka10059) 순서로 실시간 통합 중...';
+      await fetchIssuesLive(true);
+      await fetchMarketNews(true);
+      if (issueItems.length > 0) await fetchIssueInvestors();
+      renderFinalPicks();
+      if (st) {
+        st.textContent = issueItems.length > 0
+          ? `통합 재계산 완료 (${new Date().toTimeString().slice(0, 8)}) · 매집법칙 + 실시간 이슈·시황뉴스 + 수급이 모두 반영되었습니다.`
+          : '로컬 서버(8787) 미응답 상태라 스캔 데이터(매집법칙·매집봉·매물소화) 기준으로 추천주를 표시 중입니다.';
+      }
+    }
+
+    function initPicksTab() {
+      document.getElementById('btnRefreshAllPicks')?.addEventListener('click', refreshAllPicksLive);
+      document.getElementById('btnPicksGotoTiming')?.addEventListener('click', () => {
+        const top = buildFinalPicksList()[0];
+        if (top) openTimingForTicker(top.ticker);
+        else switchTab('timing');
+      });
+      document.querySelectorAll('.picks-f-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          picksFilter = btn.dataset.pfilter || 'all';
+          document.querySelectorAll('.picks-f-btn').forEach(b => {
+            const active = b.dataset.pfilter === picksFilter;
+            b.className = active
+              ? 'picks-f-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-500/60 bg-amber-500/20 text-amber-100'
+              : 'picks-f-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800';
+          });
+          renderFinalPicks();
+        });
+      });
+      // 초기 진입 시 스캔 데이터 기반 추천주 즉시 렌더
+      setTimeout(renderFinalPicks, 300);
     }
 
     // =========================================================================
