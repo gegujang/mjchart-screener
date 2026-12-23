@@ -117,6 +117,9 @@
           <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i><span>이슈종목</span>
           <span id="navIssueCount" class="ml-0.5 inline-flex items-center justify-center rounded-full bg-amber-900/60 px-1.5 py-0.5 text-[10px] font-bold text-amber-100">-</span>
         </button>
+        <button data-tab="timing" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap">
+          <i data-lucide="crosshair" class="w-4 h-4 text-emerald-400"></i><span>타이밍</span>
+        </button>
         <button data-tab="screener" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:bg-slate-800/80 whitespace-nowrap">
           <i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>종목 진단기</span>
         </button>
@@ -512,6 +515,101 @@
       </div>
       <div class="rounded-xl border border-desk-border/70 bg-slate-950/50 px-3.5 py-2.5 text-[11px] text-desk-muted">
         ※ 행에 마우스를 올리면 60일 일봉 팝업(데이터 보유 시), <b>두 번 클릭</b>하거나 <b>차트</b> 버튼을 누르면 일봉·주봉·분봉 상세 차트가 열립니다.
+      </div>
+    </section>
+
+    <!-- TAB 0.8: ORDER BOOK ENTRY TIMING -->
+    <section id="tab-timing" class="hidden space-y-4">
+      <div class="rounded-2xl border border-desk-border bg-desk-card p-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="space-y-1">
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="crosshair" class="w-4 h-4 text-emerald-400"></i>호가창 진입 타이밍 판독 (마지막 확인)
+          </h2>
+          <p id="timingStatusText" class="text-xs text-desk-muted">
+            법칙별 검색·이슈종목에서 추린 후보 종목의 실시간 10호가(ka10004)와 매도/매수 잔량비 변화를 보고 진입 타이밍을 점검합니다.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnTimingLive" class="px-3 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-bold text-emerald-200 inline-flex items-center gap-1.5 transition">
+            <span id="timingLiveDot" class="h-2 w-2 rounded-full bg-slate-400"></span>
+            <span id="timingLiveLabel">실시간 호가 OFF</span>
+          </button>
+          <button type="button" id="btnTimingRefresh" class="px-3 py-2 rounded-xl border border-desk-border bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>1회 조회
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Left: Candidate picker -->
+        <div class="lg:col-span-4 rounded-2xl border border-desk-border bg-desk-card p-4 space-y-3">
+          <div class="flex gap-2">
+            <input id="timingTickerInput" type="text" maxlength="6" placeholder="종목코드 6자리 (예: 005930)" class="flex-1 rounded-xl border border-desk-border bg-slate-900 px-3 py-2 text-xs text-white placeholder:text-slate-500" />
+            <button type="button" id="btnTimingLoadCode" class="px-3 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-bold text-white shrink-0">호가 조회</button>
+          </div>
+          <div class="space-y-1.5">
+            <p class="text-[11px] font-bold text-desk-muted">법칙별 검색 · 이슈종목 · 관심 후보 빠른 선택</p>
+            <div id="timingCandidateList" class="max-h-[420px] overflow-y-auto scrollbar-thin space-y-1.5 pr-1">
+              <p class="text-xs text-desk-muted py-4 text-center">후보 종목을 불러오는 중입니다...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Real-time 10-level order book & verdict -->
+        <div class="lg:col-span-8 rounded-2xl border border-desk-border bg-desk-card p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="obTitle" class="text-base font-extrabold text-white">종목을 선택하세요</h3>
+              <p id="obSub" class="text-xs text-desk-muted mt-0.5">-</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btnObOpenChart" class="px-2.5 py-1.5 rounded-lg border border-red-500/40 bg-red-500/15 hover:bg-red-500/25 text-xs font-semibold text-red-100">차트 열기</button>
+              <button type="button" id="btnObToCalc" class="px-2.5 py-1.5 rounded-lg border border-desk-border bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-200">3-3-4 계산기</button>
+            </div>
+          </div>
+
+          <div id="obSignalBanner" class="rounded-xl border border-desk-border bg-slate-950/70 px-3.5 py-2.5 text-xs text-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <span>좌측에서 후보 종목을 고른 뒤 <b>실시간 호가 ON</b> 또는 <b>1회 조회</b>를 눌러주세요.</span>
+            <span id="obDeltaText" class="text-[11px] text-desk-muted">직전 대비: -</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="rounded-xl border border-desk-border bg-slate-950/70 p-2.5">
+              <p class="text-[10px] text-desk-muted">총 매도잔량</p>
+              <p id="obTotAsk" class="text-sm font-bold text-blue-400 mt-0.5">-</p>
+            </div>
+            <div class="rounded-xl border border-desk-border bg-slate-950/70 p-2.5">
+              <p class="text-[10px] text-desk-muted">총 매수잔량</p>
+              <p id="obTotBid" class="text-sm font-bold text-red-400 mt-0.5">-</p>
+            </div>
+            <div class="rounded-xl border border-desk-border bg-slate-950/70 p-2.5">
+              <p class="text-[10px] text-desk-muted">매도 / 매수 비율</p>
+              <p id="obRatio" class="text-sm font-extrabold text-amber-300 mt-0.5">-</p>
+            </div>
+            <div class="rounded-xl border border-desk-border bg-slate-950/70 p-2.5">
+              <p class="text-[10px] text-desk-muted">1~3호가 잔량 (매도/매수)</p>
+              <p id="obTop3" class="text-sm font-bold text-slate-100 mt-0.5">-</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-desk-border bg-slate-950/60">
+            <table class="w-full text-xs border-collapse tabular-nums">
+              <thead>
+                <tr class="border-b border-desk-border bg-slate-900/80 text-[11px] text-desk-muted">
+                  <th class="px-3 py-2 text-right w-1/3">매도 잔량</th>
+                  <th class="px-3 py-2 text-center w-1/3">호가</th>
+                  <th class="px-3 py-2 text-left w-1/3">매수 잔량</th>
+                </tr>
+              </thead>
+              <tbody id="obTableBody" class="divide-y divide-desk-border/40">
+                <tr><td colspan="3" class="px-4 py-8 text-center text-desk-muted">호가 데이터가 아직 없습니다.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[11px] text-desk-muted leading-relaxed">
+            ※ <b>참고 기준:</b> 매도총잔량이 매수총잔량의 <b>1.5배 이상</b>이면서 주가가 밀리지 않으면 매물 소화 가능성을 관찰하고, 반대로 매수 1~3호가만 비정상적으로 두꺼우면(<b>2.5배↑</b>) 허수 취소 이탈에 주의하세요. 실제 진입은 체결량·분봉 지지선과 함께 판단하세요.
+          </p>
+        </div>
       </div>
     </section>
 
@@ -2464,9 +2562,10 @@
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabName);
       });
-      ['scanner', 'issues', 'screener', 'watchlist', 'handbook', 'macro', 'routine'].forEach(t => {
+      ['scanner', 'issues', 'timing', 'screener', 'watchlist', 'handbook', 'macro', 'routine'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
       });
+      if (tabName === 'timing') { renderTimingCandidates(); }
       if (tabName === 'issues' && !issueLoadedOnce && !issueInFlight) {
         fetchIssuesLive(true);
       }
@@ -4091,6 +4190,7 @@
 
       // 이슈종목 탭 이벤트 바인딩
       initIssuesTab();
+      initTimingTab();
       if (window.lucide) lucide.createIcons();
     });
 
@@ -4304,6 +4404,7 @@
             <td class="px-3 py-2.5 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
                 <button type="button" data-issue-watch="${row.ticker}" class="px-2 py-1 rounded-lg border border-desk-border bg-slate-900 hover:bg-slate-800 text-[11px] font-semibold text-amber-200">+ 관심</button>
+                <button type="button" data-issue-timing="${row.ticker}" class="px-2 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-[11px] font-semibold text-emerald-100">타이밍</button>
                 <button type="button" data-issue-chart="${row.ticker}" class="px-2 py-1 rounded-lg border border-red-500/40 bg-red-500/15 hover:bg-red-500/25 text-[11px] font-semibold text-red-100">차트</button>
                 <button type="button" data-issue-diag="${row.ticker}" class="px-2 py-1 rounded-lg border border-desk-border bg-slate-900 hover:bg-slate-800 text-[11px] font-semibold text-slate-200">진단</button>
               </div>
@@ -4327,6 +4428,12 @@
         });
       });
 
+      tbody.querySelectorAll('[data-issue-timing]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openTimingForTicker(btn.dataset.issueTiming);
+        });
+      });
       tbody.querySelectorAll('[data-issue-chart]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -4432,6 +4539,210 @@
         if (issueTimer) { clearInterval(issueTimer); issueTimer = null; }
         setIssueUi('off', issueLastUpdated ? `실시간 일시정지 (마지막 수신 ${issueLastUpdated})` : '이슈 실시간 OFF');
       }
+    }
+
+    // =========================================================================
+    // 8.7 ORDER BOOK ENTRY TIMING (Kiwoom ka10004)
+    // =========================================================================
+    let timingTicker = '';
+    let timingLiveOn = false;
+    let timingTimer = null;
+    let timingInFlight = false;
+    let timingPrevOb = null;
+    let timingLastOb = null;
+
+    function openTimingForTicker(ticker) {
+      if (!ticker) return;
+      timingTicker = String(ticker).trim().padStart(6, '0');
+      const inp = document.getElementById('timingTickerInput');
+      if (inp) inp.value = timingTicker;
+      switchTab('timing');
+      renderTimingCandidates();
+      fetchOrderbookLive(false);
+    }
+
+    function setTimingUi(state, text) {
+      const btn = document.getElementById('btnTimingLive');
+      const dot = document.getElementById('timingLiveDot');
+      const lbl = document.getElementById('timingLiveLabel');
+      const st = document.getElementById('timingStatusText');
+      if (btn && dot && lbl) {
+        if (state === 'on') {
+          btn.className = 'px-3 py-2 rounded-xl border border-red-500/60 bg-red-500/20 hover:bg-red-500/30 text-xs font-bold text-red-100 inline-flex items-center gap-1.5 transition';
+          dot.className = 'h-2 w-2 rounded-full bg-red-400 animate-pulse';
+          lbl.textContent = '실시간 호가 ON';
+        } else if (state === 'err') {
+          btn.className = 'px-3 py-2 rounded-xl border border-blue-500/50 bg-blue-500/15 hover:bg-blue-500/25 text-xs font-bold text-blue-200 inline-flex items-center gap-1.5 transition';
+          dot.className = 'h-2 w-2 rounded-full bg-blue-400';
+          lbl.textContent = '호가 연결 오류';
+        } else {
+          btn.className = 'px-3 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-bold text-emerald-200 inline-flex items-center gap-1.5 transition';
+          dot.className = 'h-2 w-2 rounded-full bg-slate-400';
+          lbl.textContent = '실시간 호가 OFF';
+        }
+      }
+      if (st && text) st.textContent = text;
+    }
+
+    function renderTimingCandidates() {
+      const box = document.getElementById('timingCandidateList');
+      if (!box) return;
+      const seen = new Set();
+      const cands = [];
+      const pushCand = (t, name, chg, tag) => {
+        if (!t || seen.has(t)) return;
+        seen.add(t);
+        cands.push({ ticker: t, name: name || t, chg: Number(chg || 0), tag });
+      };
+      // 1) 이슈종목 상위
+      issueItems.slice(0, 10).forEach(r => pushCand(r.ticker, r.name, r.chgPct, '이슈'));
+      // 2) 법칙별 검색 TOP 후보
+      (scanData?.topCandidates || []).slice(0, 12).forEach(s => pushCand(s.ticker, s.name, s.chgPct, '법칙'));
+      // 3) 기본 대표 종목
+      if (cands.length === 0) pushCand('005930', '삼성전자', 0, '기본');
+
+      box.innerHTML = cands.map(c => {
+        const active = c.ticker === timingTicker;
+        const tagCls = c.tag === '이슈' ? 'bg-amber-500/20 text-amber-200' : (c.tag === '법칙' ? 'bg-red-500/20 text-red-200' : 'bg-slate-700 text-slate-200');
+        const chgCls = c.chg > 0 ? 'text-red-400' : (c.chg < 0 ? 'text-blue-400' : 'text-slate-300');
+        return `
+          <button type="button" data-tc="${c.ticker}" class="w-full text-left flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition ${active ? 'border-emerald-500/70 bg-emerald-500/15' : 'border-desk-border bg-slate-950/60 hover:bg-slate-800/70'}">
+            <div class="truncate">
+              <span class="inline-block rounded px-1.5 py-0.2 text-[9px] font-bold mr-1.5 ${tagCls}">${c.tag}</span>
+              <span class="font-bold text-white">${escapeHtml(c.name)}</span>
+              <span class="text-[10px] text-desk-muted ml-1">${c.ticker}</span>
+            </div>
+            <span class="shrink-0 font-bold ${chgCls}">${c.chg > 0 ? '+' : ''}${c.chg}%</span>
+          </button>`;
+      }).join('');
+      box.querySelectorAll('[data-tc]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          timingTicker = btn.dataset.tc;
+          timingPrevOb = null;
+          document.getElementById('timingTickerInput').value = timingTicker;
+          renderTimingCandidates();
+          fetchOrderbookLive(false);
+        });
+      });
+    }
+
+    function renderOrderbook(ob) {
+      timingLastOb = ob;
+      const stk = currentStocksMap[ob.ticker];
+      document.getElementById('obTitle').textContent = `${ob.name || stk?.name || ob.ticker} (${ob.ticker})`;
+      const chgCls = ob.chgPct > 0 ? 'text-red-400' : (ob.chgPct < 0 ? 'text-blue-400' : 'text-slate-200');
+      document.getElementById('obSub').innerHTML = `<span class="font-bold ${chgCls}">${(ob.price || 0).toLocaleString('ko-KR')}원 (${ob.chgPct > 0 ? '+' : ''}${ob.chgPct}%)</span> · 누적거래량 ${(ob.volume || 0).toLocaleString('ko-KR')}주 · ${ob.fetchedAt || ''}`;
+      document.getElementById('obTotAsk').textContent = (ob.totAsk || 0).toLocaleString('ko-KR');
+      document.getElementById('obTotBid').textContent = (ob.totBid || 0).toLocaleString('ko-KR');
+      document.getElementById('obRatio').textContent = ob.askBidRatio ? `${ob.askBidRatio}배` : '-';
+      document.getElementById('obTop3').textContent = `${(ob.topAsk3 || 0).toLocaleString('ko-KR')} / ${(ob.topBid3 || 0).toLocaleString('ko-KR')}`;
+
+      const banner = document.getElementById('obSignalBanner');
+      const cls = ob.signalLevel === 'good'
+        ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-100'
+        : (ob.signalLevel === 'warn' ? 'border-amber-500/50 bg-amber-500/15 text-amber-100' : 'border-desk-border bg-slate-950/70 text-slate-200');
+      banner.className = `rounded-xl border px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 ${cls}`;
+      let deltaTxt = '직전 대비: 첫 조회';
+      if (timingPrevOb && timingPrevOb.ticker === ob.ticker) {
+        const dAsk = ob.totAsk - timingPrevOb.totAsk;
+        const dBid = ob.totBid - timingPrevOb.totBid;
+        deltaTxt = `직전 대비 매도 ${dAsk >= 0 ? '+' : ''}${dAsk.toLocaleString('ko-KR')} · 매수 ${dBid >= 0 ? '+' : ''}${dBid.toLocaleString('ko-KR')}`;
+      }
+      banner.innerHTML = `<span class="font-bold">판정: ${escapeHtml(ob.signal || '-')}</span><span class="text-[11px] opacity-90">${deltaTxt}</span>`;
+      timingPrevOb = ob;
+
+      const asks = (ob.asks || []).slice().sort((a, b) => b.level - a.level); // 10 -> 1
+      const bids = (ob.bids || []).slice().sort((a, b) => a.level - b.level); // 1 -> 10
+      const maxQ = Math.max(1, ...asks.map(x => x.qty || 0), ...bids.map(x => x.qty || 0));
+
+      const rowsHtml = [
+        ...asks.map(a => {
+          const w = Math.min(100, Math.round(((a.qty || 0) / maxQ) * 100));
+          return `<tr>
+            <td class="px-3 py-1.5 text-right relative">
+              <div class="absolute inset-y-0.5 right-0 bg-blue-500/20 rounded-l" style="width:${w}%"></div>
+              <span class="relative font-semibold text-blue-300">${(a.qty || 0).toLocaleString('ko-KR')}</span>
+            </td>
+            <td class="px-3 py-1.5 text-center font-bold text-blue-400 bg-slate-900/40">${(a.price || 0).toLocaleString('ko-KR')}</td>
+            <td class="px-3 py-1.5 text-left text-slate-600">-</td>
+          </tr>`;
+        }),
+        ...bids.map(b => {
+          const w = Math.min(100, Math.round(((b.qty || 0) / maxQ) * 100));
+          return `<tr>
+            <td class="px-3 py-1.5 text-right text-slate-600">-</td>
+            <td class="px-3 py-1.5 text-center font-bold text-red-400 bg-slate-900/40">${(b.price || 0).toLocaleString('ko-KR')}</td>
+            <td class="px-3 py-1.5 text-left relative">
+              <div class="absolute inset-y-0.5 left-0 bg-red-500/20 rounded-r" style="width:${w}%"></div>
+              <span class="relative font-semibold text-red-300">${(b.qty || 0).toLocaleString('ko-KR')}</span>
+            </td>
+          </tr>`;
+        })
+      ].join('');
+      document.getElementById('obTableBody').innerHTML = rowsHtml;
+    }
+
+    async function fetchOrderbookLive(silent = false) {
+      if (!timingTicker || timingInFlight) return;
+      timingInFlight = true;
+      try {
+        const res = await fetch(`${KIWOOM_LOCAL_BASE}/api/orderbook?code=${encodeURIComponent(timingTicker)}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const ob = await res.json();
+        renderOrderbook(ob);
+        setTimingUi(timingLiveOn ? 'on' : 'off', `키움 ka10004 수신 완료 · ${ob.ticker} (${ob.fetchedAt})`);
+      } catch (e) {
+        setTimingUi('err', '호가(ka10004) 조회 실패 — 새 Kiwoom Realtime Local.exe 실행 여부를 확인하세요.');
+        if (!silent) showToast('호가 API(/api/orderbook) 응답이 없습니다.');
+      } finally {
+        timingInFlight = false;
+      }
+    }
+
+    function toggleTimingLive() {
+      if (!timingTicker) {
+        const raw = (document.getElementById('timingTickerInput')?.value || '').trim();
+        timingTicker = raw ? raw.padStart(6, '0') : '005930';
+      }
+      timingLiveOn = !timingLiveOn;
+      if (timingLiveOn) {
+        setTimingUi('on', '3초 주기 실시간 호가 갱신 중...');
+        fetchOrderbookLive(false);
+        if (timingTimer) clearInterval(timingTimer);
+        timingTimer = setInterval(() => {
+          if (timingLiveOn && !document.getElementById('tab-timing')?.classList.contains('hidden')) {
+            fetchOrderbookLive(true);
+          }
+        }, 3000);
+      } else {
+        if (timingTimer) { clearInterval(timingTimer); timingTimer = null; }
+        setTimingUi('off', '실시간 호가 일시정지');
+      }
+    }
+
+    function initTimingTab() {
+      document.getElementById('btnTimingLive')?.addEventListener('click', toggleTimingLive);
+      document.getElementById('btnTimingRefresh')?.addEventListener('click', () => fetchOrderbookLive(false));
+      document.getElementById('btnTimingLoadCode')?.addEventListener('click', () => {
+        const raw = (document.getElementById('timingTickerInput')?.value || '').trim();
+        if (!raw) { showToast('종목코드 6자리를 입력하세요.'); return; }
+        timingTicker = raw.padStart(6, '0');
+        timingPrevOb = null;
+        renderTimingCandidates();
+        fetchOrderbookLive(false);
+      });
+      document.getElementById('btnObOpenChart')?.addEventListener('click', () => {
+        if (!timingTicker) return;
+        const stk = currentStocksMap[timingTicker] || { ticker: timingTicker, name: timingLastOb?.name || timingTicker, market: 'KRX', price: timingLastOb?.price || 0, chgPct: timingLastOb?.chgPct || 0, laws: [], checks: [] };
+        openChartModal(stk);
+      });
+      document.getElementById('btnObToCalc')?.addEventListener('click', () => {
+        if (!timingLastOb?.price) { showToast('먼저 호가를 조회하세요.'); return; }
+        document.getElementById('spEntry1').value = String(Math.round(timingLastOb.price));
+        updateSplitBuyCalculator();
+        switchTab('routine');
+        showToast(`${timingLastOb.name || timingTicker} 현재가를 3-3-4 분할 매수 계산기에 넣었습니다.`);
+      });
     }
 
     function initIssuesTab() {
