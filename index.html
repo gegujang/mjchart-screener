@@ -481,6 +481,26 @@
         </div>
       </details>
 
+      <!-- 종합시황뉴스 → 연관 급등종목 실시간 매칭 -->
+      <div class="rounded-2xl border border-desk-border bg-desk-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="newspaper" class="w-4 h-4 text-sky-400"></i>종합시황 뉴스 · 연관 급등종목
+            </h3>
+            <p id="mktNewsStatus" class="text-[11px] text-desk-muted mt-0.5">네이버 증권 주요·랭킹 시황 뉴스와 키움(ka10027) 실시간 급등종목을 자동 연결합니다.</p>
+          </div>
+          <button type="button" id="btnLoadMarketNews" class="px-3 py-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 text-xs font-bold text-sky-200 inline-flex items-center gap-1.5 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>시황뉴스 불러오기
+          </button>
+        </div>
+        <div id="mktNewsList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div class="rounded-xl border border-desk-border/60 bg-slate-950/60 px-3 py-4 text-xs text-desk-muted md:col-span-2 text-center">
+            <b>시황뉴스 불러오기</b> 또는 <b>이슈 실시간 ON</b>을 눌러 종합시황 뉴스와 연관 급등종목을 확인하세요.
+          </div>
+        </div>
+      </div>
+
       <!-- Connection / Empty Banner -->
       <div id="issueBanner" class="hidden rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-100 leading-relaxed">
         <p class="font-bold text-amber-200 mb-1">키움 로컬 서버(8787) 연결이 필요합니다</p>
@@ -4487,8 +4507,12 @@
           ? `${KIWOOM_LOCAL_BASE}/api/issues?market=${encodeURIComponent(issueMarket)}&limit=35&min_chg=0`
           : `${KIWOOM_LOCAL_BASE}/api/surge?market=${encodeURIComponent(issueMarket)}&mode=${encodeURIComponent(issueSource)}&limit=35`;
         const res = await fetch(endpoint, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(res.status === 404
+            ? '예전 Kiwoom Realtime Local.exe가 실행 중입니다 (HTTP 404). 새 .py로 다시 빌드해 실행하세요.'
+            : `키움/서버 오류 (HTTP ${res.status}): ${data.error || '원인 미상'}`);
+        }
         issueItems = Array.isArray(data.issues) ? data.issues : [];
         issueLoadedOnce = true;
         issueLastUpdated = (data.updatedAt || '').slice(11, 19) || new Date().toTimeString().slice(0, 8);
@@ -4498,8 +4522,11 @@
         setIssueUi(issueLiveOn ? 'on' : 'off', `키움 ${apiLabel}(${data.mode || '실전'}) + 네이버 뉴스 · ${issueItems.length}종목 수신 (${issueLastUpdated})`);
       } catch (err) {
         if (banner) banner.classList.remove('hidden');
-        setIssueUi('err', '로컬 서버(8787) 미응답 — 초절정 폴더의 Kiwoom Realtime Local.exe를 실행하세요.');
-        if (!silent) showToast('키움 로컬 서버(8787)가 응답하지 않습니다.');
+        const msg = (err && err.message && err.message !== 'Failed to fetch')
+          ? err.message
+          : '로컬 서버(8787) 미응답 — 초절정 폴더의 Kiwoom Realtime Local.exe가 켜져 있는지 확인하세요.';
+        setIssueUi('err', msg);
+        if (!silent) showToast(msg);
       } finally {
         issueInFlight = false;
       }
@@ -4526,6 +4553,80 @@
       }
     }
 
+    async function fetchMarketNews(silent = false) {
+      const statusEl = document.getElementById('mktNewsStatus');
+      const listEl = document.getElementById('mktNewsList');
+      if (!listEl) return;
+      if (!silent && statusEl) statusEl.textContent = '종합시황 뉴스와 급등종목을 매칭하는 중...';
+      try {
+        const res = await fetch(`${KIWOOM_LOCAL_BASE}/api/market_news?limit=12`, { cache: 'no-store' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(res.status === 404
+            ? '예전 Kiwoom Realtime Local.exe입니다 (HTTP 404). 새 .py로 다시 빌드해 실행하세요.'
+            : `시황뉴스 오류 (HTTP ${res.status}): ${data.error || '원인 미상'}`);
+        }
+        const items = Array.isArray(data.news) ? data.news : [];
+        if (items.length === 0) {
+          listEl.innerHTML = '<div class="rounded-xl border border-desk-border/60 bg-slate-950/60 px-3 py-4 text-xs text-desk-muted md:col-span-2 text-center">현재 조회된 시황 뉴스가 없습니다.</div>';
+        } else {
+          listEl.innerHTML = items.map(n => {
+            const catCls = n.category === '주요시황' ? 'bg-red-500/20 text-red-200 border-red-500/30' : 'bg-sky-500/20 text-sky-200 border-sky-500/30';
+            const titleHtml = n.url
+              ? `<a href="${escapeHtml(n.url)}" target="_blank" rel="noopener noreferrer" class="font-bold text-xs text-slate-100 hover:text-amber-300 leading-snug block">${escapeHtml(n.title)}</a>`
+              : `<div class="font-bold text-xs text-slate-100 leading-snug">${escapeHtml(n.title)}</div>`;
+            const stocksHtml = (Array.isArray(n.stocks) && n.stocks.length > 0)
+              ? `<div class="flex flex-wrap gap-1.5 mt-2">${n.stocks.map(st => `
+                  <span class="inline-flex items-center rounded-lg border border-red-500/40 bg-red-500/15 overflow-hidden text-[10px]">
+                    <button type="button" data-mn-chart="${st.ticker}" data-mn-name="${escapeHtml(st.name)}" data-mn-price="${st.price || 0}" data-mn-chg="${st.chgPct || 0}" class="px-2 py-0.5 font-bold text-red-100 hover:bg-red-500/25">
+                      ${escapeHtml(st.name)} <span class="text-red-300">+${st.chgPct}%</span>
+                    </button>
+                    <button type="button" data-mn-timing="${st.ticker}" class="px-1.5 py-0.5 border-l border-red-500/30 text-emerald-200 hover:bg-emerald-500/20" title="호가창 타이밍 보기">호가</button>
+                  </span>`).join('')}</div>`
+              : '<p class="text-[10px] text-slate-500 mt-1.5">직접 매칭된 당일 급등종목 없음</p>';
+            return `
+              <div class="rounded-xl border border-desk-border/80 bg-slate-950/70 p-3 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="rounded border px-1.5 py-0.2 text-[9px] font-bold ${catCls}">${escapeHtml(n.category || '시황')}</span>
+                    <span class="text-[10px] text-desk-muted truncate">${escapeHtml(n.office || '')} · ${escapeHtml(n.date || '')}</span>
+                  </div>
+                  ${titleHtml}
+                </div>
+                ${stocksHtml}
+              </div>`;
+          }).join('');
+
+          listEl.querySelectorAll('[data-mn-chart]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const t = btn.dataset.mnChart;
+              const stk = currentStocksMap[t] || {
+                ticker: t, name: btn.dataset.mnName || t, market: 'KRX',
+                price: Number(btn.dataset.mnPrice || 0), chgPct: Number(btn.dataset.mnChg || 0),
+                laws: [], checks: []
+              };
+              openChartModal(stk);
+            });
+          });
+          listEl.querySelectorAll('[data-mn-timing]').forEach(btn => {
+            btn.addEventListener('click', () => openTimingForTicker(btn.dataset.mnTiming));
+          });
+        }
+        const ts = (data.updatedAt || '').slice(11, 19) || new Date().toTimeString().slice(0, 8);
+        if (statusEl) {
+          statusEl.textContent = data.kiwoomError
+            ? `시황뉴스 ${items.length}건 수신 · 급등종목 연동 오류(${data.kiwoomError})`
+            : `시황뉴스 ${items.length}건 · 실시간 급등종목 ${data.gainerCount || 0}개 매칭 완료 (${ts})`;
+        }
+      } catch (err) {
+        const msg = (err && err.message && err.message !== 'Failed to fetch')
+          ? err.message
+          : '로컬 서버(8787) 미응답 — 초절정 폴더의 Kiwoom Realtime Local.exe를 확인하세요.';
+        if (statusEl) statusEl.textContent = msg;
+        if (!silent) showToast(msg);
+      }
+    }
+
     function toggleIssueLive() {
       issueLiveOn = !issueLiveOn;
       if (issueLiveOn) {
@@ -4533,7 +4634,7 @@
         fetchIssuesLive(false);
         if (issueTimer) clearInterval(issueTimer);
         issueTimer = setInterval(() => {
-          if (issueLiveOn) fetchIssuesLive(true);
+          if (issueLiveOn) { fetchIssuesLive(true); fetchMarketNews(true); }
         }, 12000);
       } else {
         if (issueTimer) { clearInterval(issueTimer); issueTimer = null; }
@@ -4687,13 +4788,20 @@
       timingInFlight = true;
       try {
         const res = await fetch(`${KIWOOM_LOCAL_BASE}/api/orderbook?code=${encodeURIComponent(timingTicker)}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const ob = await res.json();
+        const ob = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(res.status === 404
+            ? '예전 Kiwoom Realtime Local.exe가 실행 중입니다 (HTTP 404). 새 .py로 다시 빌드해 실행하세요.'
+            : `호가 오류 (HTTP ${res.status}): ${ob.error || '원인 미상'}`);
+        }
         renderOrderbook(ob);
         setTimingUi(timingLiveOn ? 'on' : 'off', `키움 ka10004 수신 완료 · ${ob.ticker} (${ob.fetchedAt})`);
       } catch (e) {
-        setTimingUi('err', '호가(ka10004) 조회 실패 — 새 Kiwoom Realtime Local.exe 실행 여부를 확인하세요.');
-        if (!silent) showToast('호가 API(/api/orderbook) 응답이 없습니다.');
+        const msg = (e && e.message && e.message !== 'Failed to fetch')
+          ? e.message
+          : '로컬 서버(8787) 미응답 — Kiwoom Realtime Local.exe 실행 여부를 확인하세요.';
+        setTimingUi('err', msg);
+        if (!silent) showToast(msg);
       } finally {
         timingInFlight = false;
       }
@@ -4754,6 +4862,7 @@
       document.getElementById('issueOnlyDigest')?.addEventListener('change', renderIssuesTable);
       document.getElementById('issueOnlyStreak')?.addEventListener('change', renderIssuesTable);
       document.getElementById('btnIssueInvestor')?.addEventListener('click', fetchIssueInvestors);
+      document.getElementById('btnLoadMarketNews')?.addEventListener('click', () => fetchMarketNews(false));
       document.querySelectorAll('.issue-src-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           issueSource = btn.dataset.isource || 'upper';
