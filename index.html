@@ -563,7 +563,7 @@
       <!-- 2단 레이아웃: 왼쪽(종목 순위표 바로 노출) + 오른쪽(접고 펼치는 세로형 종합시황 뉴스) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <!-- Left: Issues Ranking Table -->
-        <div class="lg:col-span-8 rounded-2xl border border-desk-border bg-desk-card overflow-hidden">
+        <div id="issuesTableCol" class="lg:col-span-8 rounded-2xl border border-desk-border bg-desk-card overflow-hidden transition-all">
           <div class="overflow-x-auto scrollbar-thin max-h-[680px] overflow-y-auto">
             <table class="w-full text-left border-collapse text-xs sm:text-sm">
               <thead class="sticky top-0 z-10 bg-slate-950">
@@ -590,27 +590,36 @@
         </div>
 
         <!-- Right: Compact Vertical Collapsible Market News Sidebar -->
-        <details open class="lg:col-span-4 rounded-2xl border border-desk-border bg-desk-card p-3.5 group">
-          <summary class="cursor-pointer list-none select-none flex items-center justify-between gap-2">
+        <div id="mktNewsPanel" class="lg:col-span-4 rounded-2xl border border-desk-border bg-desk-card p-3.5">
+          <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
               <h3 class="text-sm font-bold text-white flex items-center gap-1.5 truncate">
-                <i data-lucide="newspaper" class="w-4 h-4 text-sky-400 shrink-0"></i>종합시황 뉴스 · 연관종목
+                <i data-lucide="newspaper" class="w-4 h-4 text-sky-400 shrink-0"></i>종합시황 뉴스
               </h3>
-              <p id="mktNewsStatus" class="text-[10px] text-desk-muted mt-0.5 truncate">클릭해서 접기 / 펼치기 가능</p>
+              <p id="mktNewsStatus" class="text-[10px] text-desk-muted mt-0.5 truncate">관련종목 체크란으로 연관 급등주 표시</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" id="btnLoadMarketNews" class="px-2.5 py-1 rounded-lg border border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 text-[11px] font-bold text-sky-200 inline-flex items-center gap-1 transition">
+              <button type="button" id="btnLoadMarketNews" class="px-2 py-1 rounded-lg border border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 text-[11px] font-bold text-sky-200 inline-flex items-center gap-1 transition">
                 <i data-lucide="refresh-cw" class="w-3 h-3"></i>갱신
               </button>
-              <span class="px-2 py-1 rounded-lg border border-desk-border bg-slate-900 text-[10px] text-slate-300">접기/펼치기</span>
-            </div>
-          </summary>
-          <div id="mktNewsList" class="mt-3 pt-2.5 border-t border-desk-border/60 space-y-2 max-h-[590px] overflow-y-auto scrollbar-thin pr-1">
-            <div class="rounded-xl border border-desk-border/60 bg-slate-950/60 px-3 py-4 text-xs text-desk-muted text-center">
-              <b>갱신</b> 또는 <b>이슈 실시간 ON</b>을 눌러 종합시황 뉴스와 연관 급등종목을 확인하세요.
+              <button type="button" id="btnToggleMktNews" class="px-2.5 py-1 rounded-lg border border-desk-border bg-slate-900 hover:bg-slate-800 text-[11px] font-bold text-slate-200 transition">접기</button>
             </div>
           </div>
-        </details>
+          <div id="mktNewsBodyWrap" class="mt-2.5 pt-2.5 border-t border-desk-border/60 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-amber-200 select-none font-semibold">
+                <input type="checkbox" id="mktNewsOnlyMatched" checked class="accent-amber-500 rounded" />
+                <span>관련종목 있는 뉴스만</span>
+              </label>
+              <button type="button" id="btnMktNewsPopup" class="px-2 py-0.5 rounded-md border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 text-[10px] font-bold text-amber-100">관련종목 팝업</button>
+            </div>
+            <div id="mktNewsList" class="space-y-2 max-h-[555px] overflow-y-auto scrollbar-thin pr-1">
+              <div class="rounded-xl border border-desk-border/60 bg-slate-950/60 px-3 py-4 text-xs text-desk-muted text-center">
+                <b>갱신</b> 또는 <b>이슈 실시간 ON</b>을 눌러 종합시황 뉴스와 연관 급등종목을 확인하세요.
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="rounded-xl border border-desk-border/70 bg-slate-950/50 px-3.5 py-2.5 text-[11px] text-desk-muted">
         ※ 행에 마우스를 올리면 60일 일봉 팝업(데이터 보유 시), <b>두 번 클릭</b>하거나 <b>차트</b> 버튼을 누르면 일봉·주봉·분봉 상세 차트가 열립니다.
@@ -4303,6 +4312,8 @@
     let issueSource = 'upper';
     let issueInvestorMap = {};
     let mktNewsStockMap = {};
+    let mktNewsItems = [];
+    let mktNewsCollapsed = false;
     let issueLiveOn = false;
     let issueTimer = null;
     let issueInFlight = false;
@@ -4640,6 +4651,96 @@
       }
     }
 
+    function renderMarketNewsList() {
+      const listEl = document.getElementById('mktNewsList');
+      if (!listEl) return;
+      const onlyMatched = !!document.getElementById('mktNewsOnlyMatched')?.checked;
+      const filtered = onlyMatched
+        ? mktNewsItems.filter(n => Array.isArray(n.stocks) && n.stocks.length > 0)
+        : mktNewsItems;
+
+      if (mktNewsItems.length === 0) {
+        listEl.innerHTML = '<div class="rounded-xl border border-desk-border/60 bg-slate-950/60 px-3 py-4 text-xs text-desk-muted text-center"><b>갱신</b> 또는 <b>이슈 실시간 ON</b>을 눌러 시황 뉴스를 불러오세요.</div>';
+        return;
+      }
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="rounded-xl border border-desk-border/60 bg-slate-950/60 px-3 py-4 text-xs text-desk-muted text-center">직접 매칭된 관련종목 뉴스가 없습니다. 위 <b>관련종목 있는 뉴스만</b> 체크를 해제하면 전체 시황 뉴스가 보입니다.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((n, idx) => {
+        const catCls = n.category === '주요시황' ? 'bg-red-500/20 text-red-200 border-red-500/30' : 'bg-sky-500/20 text-sky-200 border-sky-500/30';
+        const titleHtml = n.url
+          ? `<a href="${escapeHtml(n.url)}" target="_blank" rel="noopener noreferrer" class="font-bold text-xs text-slate-100 hover:text-amber-300 leading-snug block">${escapeHtml(n.title)}</a>`
+          : `<div class="font-bold text-xs text-slate-100 leading-snug">${escapeHtml(n.title)}</div>`;
+        const hasStocks = Array.isArray(n.stocks) && n.stocks.length > 0;
+        const stocksChips = hasStocks
+          ? n.stocks.map(st => `
+              <span class="inline-flex items-center rounded-lg border border-red-500/40 bg-red-500/15 overflow-hidden text-[10px]">
+                <button type="button" data-mn-chart="${st.ticker}" data-mn-name="${escapeHtml(st.name)}" data-mn-price="${st.price || 0}" data-mn-chg="${st.chgPct || 0}" class="px-2 py-0.5 font-bold text-red-100 hover:bg-red-500/25">
+                  ${escapeHtml(st.name)} <span class="text-red-300">+${st.chgPct}%</span>
+                </button>
+                <button type="button" data-mn-timing="${st.ticker}" class="px-1.5 py-0.5 border-l border-red-500/30 text-emerald-200 hover:bg-emerald-500/20" title="호가창 타이밍 보기">호가</button>
+              </span>`).join('')
+          : '<span class="text-[10px] text-slate-500">직접 매칭된 당일 급등종목 없음</span>';
+        return `
+          <div class="rounded-xl border border-desk-border/80 bg-slate-950/70 p-2.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded border px-1.5 py-0.2 text-[9px] font-bold ${catCls}">${escapeHtml(n.category || '시황')}</span>
+              <span class="text-[10px] text-desk-muted truncate">${escapeHtml(n.office || '')} · ${escapeHtml(n.date || '')}</span>
+            </div>
+            ${titleHtml}
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold ${hasStocks ? 'text-amber-200' : 'text-slate-400'} select-none">
+              <input type="checkbox" class="mn-rel-chk accent-amber-500 rounded" data-mn-box="mnBox_${idx}" ${hasStocks ? 'checked' : ''} />
+              <span>관련종목 ${hasStocks ? `(${n.stocks.length})` : '확인'}</span>
+            </label>
+            <div id="mnBox_${idx}" class="${hasStocks ? 'flex' : 'hidden'} flex-wrap gap-1.5 pt-0.5">${stocksChips}</div>
+          </div>`;
+      }).join('');
+
+      listEl.querySelectorAll('.mn-rel-chk').forEach(chk => {
+        chk.addEventListener('change', (e) => {
+          const box = document.getElementById(e.target.dataset.mnBox);
+          if (!box) return;
+          box.classList.toggle('hidden', !e.target.checked);
+          box.classList.toggle('flex', e.target.checked);
+        });
+      });
+      listEl.querySelectorAll('[data-mn-chart]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = btn.dataset.mnChart;
+          const stk = currentStocksMap[t] || {
+            ticker: t, name: btn.dataset.mnName || t, market: 'KRX',
+            price: Number(btn.dataset.mnPrice || 0), chgPct: Number(btn.dataset.mnChg || 0),
+            laws: [], checks: []
+          };
+          openChartModal(stk);
+        });
+      });
+      listEl.querySelectorAll('[data-mn-timing]').forEach(btn => {
+        btn.addEventListener('click', () => openTimingForTicker(btn.dataset.mnTiming));
+      });
+    }
+
+    function openMarketNewsPopup() {
+      const seen = new Set();
+      const rows = [];
+      mktNewsItems.forEach(n => {
+        (n.stocks || []).forEach(st => {
+          if (!st || !st.ticker || seen.has(st.ticker)) return;
+          seen.add(st.ticker);
+          rows.push({
+            ticker: st.ticker, name: st.name, market: st.market || 'KRX',
+            price: st.price || 0, chgPct: st.chgPct || 0,
+            reasonHtml: `<span class="text-sky-200">${escapeHtml(n.title || '')}</span>`,
+            raw: currentStocksMap[st.ticker] || st,
+          });
+        });
+      });
+      rows.sort((a, b) => b.chgPct - a.chgPct);
+      openCondResultPopup('종합시황 뉴스 관련종목', '현재 수신된 시황 뉴스와 자동 연결된 당일 급등종목입니다.', rows);
+    }
+
     async function fetchMarketNews(silent = false) {
       const statusEl = document.getElementById('mktNewsStatus');
       const listEl = document.getElementById('mktNewsList');
@@ -4654,6 +4755,7 @@
             : `시황뉴스 오류 (HTTP ${res.status}): ${data.error || '원인 미상'}`);
         }
         const items = Array.isArray(data.news) ? data.news : [];
+        mktNewsItems = items;
         mktNewsStockMap = {};
         items.forEach(n => {
           (n.stocks || []).forEach(st => {
@@ -4663,51 +4765,7 @@
           });
         });
         if (typeof renderFinalPicks === 'function') renderFinalPicks();
-        if (items.length === 0) {
-          listEl.innerHTML = '<div class="rounded-xl border border-desk-border/60 bg-slate-950/60 px-3 py-4 text-xs text-desk-muted text-center">현재 조회된 시황 뉴스가 없습니다.</div>';
-        } else {
-          listEl.innerHTML = items.map(n => {
-            const catCls = n.category === '주요시황' ? 'bg-red-500/20 text-red-200 border-red-500/30' : 'bg-sky-500/20 text-sky-200 border-sky-500/30';
-            const titleHtml = n.url
-              ? `<a href="${escapeHtml(n.url)}" target="_blank" rel="noopener noreferrer" class="font-bold text-xs text-slate-100 hover:text-amber-300 leading-snug block">${escapeHtml(n.title)}</a>`
-              : `<div class="font-bold text-xs text-slate-100 leading-snug">${escapeHtml(n.title)}</div>`;
-            const stocksHtml = (Array.isArray(n.stocks) && n.stocks.length > 0)
-              ? `<div class="flex flex-wrap gap-1.5 mt-2">${n.stocks.map(st => `
-                  <span class="inline-flex items-center rounded-lg border border-red-500/40 bg-red-500/15 overflow-hidden text-[10px]">
-                    <button type="button" data-mn-chart="${st.ticker}" data-mn-name="${escapeHtml(st.name)}" data-mn-price="${st.price || 0}" data-mn-chg="${st.chgPct || 0}" class="px-2 py-0.5 font-bold text-red-100 hover:bg-red-500/25">
-                      ${escapeHtml(st.name)} <span class="text-red-300">+${st.chgPct}%</span>
-                    </button>
-                    <button type="button" data-mn-timing="${st.ticker}" class="px-1.5 py-0.5 border-l border-red-500/30 text-emerald-200 hover:bg-emerald-500/20" title="호가창 타이밍 보기">호가</button>
-                  </span>`).join('')}</div>`
-              : '<p class="text-[10px] text-slate-500 mt-1.5">직접 매칭된 당일 급등종목 없음</p>';
-            return `
-              <div class="rounded-xl border border-desk-border/80 bg-slate-950/70 p-3 flex flex-col justify-between">
-                <div>
-                  <div class="flex items-center justify-between gap-2 mb-1">
-                    <span class="rounded border px-1.5 py-0.2 text-[9px] font-bold ${catCls}">${escapeHtml(n.category || '시황')}</span>
-                    <span class="text-[10px] text-desk-muted truncate">${escapeHtml(n.office || '')} · ${escapeHtml(n.date || '')}</span>
-                  </div>
-                  ${titleHtml}
-                </div>
-                ${stocksHtml}
-              </div>`;
-          }).join('');
-
-          listEl.querySelectorAll('[data-mn-chart]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              const t = btn.dataset.mnChart;
-              const stk = currentStocksMap[t] || {
-                ticker: t, name: btn.dataset.mnName || t, market: 'KRX',
-                price: Number(btn.dataset.mnPrice || 0), chgPct: Number(btn.dataset.mnChg || 0),
-                laws: [], checks: []
-              };
-              openChartModal(stk);
-            });
-          });
-          listEl.querySelectorAll('[data-mn-timing]').forEach(btn => {
-            btn.addEventListener('click', () => openTimingForTicker(btn.dataset.mnTiming));
-          });
-        }
+        renderMarketNewsList();
         const ts = (data.updatedAt || '').slice(11, 19) || new Date().toTimeString().slice(0, 8);
         if (statusEl) {
           statusEl.textContent = data.kiwoomError
@@ -5432,7 +5490,24 @@
         if (e.key === 'Escape') closeCondResultPopup();
       });
       document.getElementById('btnIssueInvestor')?.addEventListener('click', fetchIssueInvestors);
-      document.getElementById('btnLoadMarketNews')?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); fetchMarketNews(false); });
+      document.getElementById('btnLoadMarketNews')?.addEventListener('click', () => fetchMarketNews(false));
+      document.getElementById('mktNewsOnlyMatched')?.addEventListener('change', renderMarketNewsList);
+      document.getElementById('btnMktNewsPopup')?.addEventListener('click', openMarketNewsPopup);
+      document.getElementById('btnToggleMktNews')?.addEventListener('click', () => {
+        mktNewsCollapsed = !mktNewsCollapsed;
+        const body = document.getElementById('mktNewsBodyWrap');
+        const btn = document.getElementById('btnToggleMktNews');
+        const leftCol = document.getElementById('issuesTableCol');
+        const rightCol = document.getElementById('mktNewsPanel');
+        if (body) body.classList.toggle('hidden', mktNewsCollapsed);
+        if (btn) btn.textContent = mktNewsCollapsed ? '펼치기' : '접기';
+        if (leftCol && rightCol) {
+          leftCol.classList.toggle('lg:col-span-8', !mktNewsCollapsed);
+          leftCol.classList.toggle('lg:col-span-12', mktNewsCollapsed);
+          rightCol.classList.toggle('lg:col-span-4', !mktNewsCollapsed);
+          rightCol.classList.toggle('lg:col-span-12', mktNewsCollapsed);
+        }
+      });
       document.querySelectorAll('.issue-src-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           issueSource = btn.dataset.isource || 'upper';
