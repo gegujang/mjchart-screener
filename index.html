@@ -4691,7 +4691,7 @@
             </div>
             ${titleHtml}
             <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold ${hasStocks ? 'text-amber-200' : 'text-slate-400'} select-none">
-              <input type="checkbox" class="mn-rel-chk accent-amber-500 rounded" data-mn-box="mnBox_${idx}" ${hasStocks ? 'checked' : ''} />
+              <input type="checkbox" class="mn-rel-chk accent-amber-500 rounded" data-mn-idx="${idx}" data-mn-box="mnBox_${idx}" />
               <span>관련종목 ${hasStocks ? `(${n.stocks.length})` : '확인'}</span>
             </label>
             <div id="mnBox_${idx}" class="${hasStocks ? 'flex' : 'hidden'} flex-wrap gap-1.5 pt-0.5">${stocksChips}</div>
@@ -4700,10 +4700,25 @@
 
       listEl.querySelectorAll('.mn-rel-chk').forEach(chk => {
         chk.addEventListener('change', (e) => {
+          const idx = Number(e.target.dataset.mnIdx);
+          const n = filtered[idx];
           const box = document.getElementById(e.target.dataset.mnBox);
-          if (!box) return;
-          box.classList.toggle('hidden', !e.target.checked);
-          box.classList.toggle('flex', e.target.checked);
+          if (box) {
+            box.classList.toggle('hidden', !e.target.checked);
+            box.classList.toggle('flex', e.target.checked);
+          }
+          if (e.target.checked && n) {
+            const rows = (Array.isArray(n.stocks) ? n.stocks : []).map(st => ({
+              ticker: st.ticker,
+              name: st.name,
+              market: st.market || 'KRX',
+              price: st.price || 0,
+              chgPct: st.chgPct || 0,
+              reasonHtml: `<span class="text-sky-200">${escapeHtml(n.title || '')}</span>`,
+              raw: currentStocksMap[st.ticker] || st,
+            }));
+            openCondResultPopup('시황뉴스 관련종목', n.title || '', rows);
+          }
         });
       });
       listEl.querySelectorAll('[data-mn-chart]').forEach(btn => {
@@ -5477,9 +5492,8 @@
         ['issueOnlyDigest', '대량거래·매물소화만'],
         ['issueOnlyStreak', '연속 순매수만'],
       ].forEach(([id, label]) => {
-        document.getElementById(id)?.addEventListener('change', (e) => {
+        document.getElementById(id)?.addEventListener('change', () => {
           renderIssuesTable();
-          if (e.target.checked) openIssueConditionPopup(label);
         });
       });
       document.getElementById('btnCloseCrm')?.addEventListener('click', closeCondResultPopup);
