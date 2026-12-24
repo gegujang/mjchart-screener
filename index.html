@@ -5054,6 +5054,33 @@
               : 'picks-f-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800';
           });
           renderFinalPicks();
+          if (picksFilter !== 'all') {
+            const labelMap = {
+              top: '핵심 상위 (60점↑)',
+              both: '매집+이슈 동시',
+              pattern: '횡보매집봉·매물소화',
+              issue_only: '법칙 외 이슈급등',
+            };
+            const allP = buildFinalPicksList();
+            const fRows = allP.filter(it => {
+              if (picksFilter === 'top') return it.total >= 60;
+              if (picksFilter === 'both') return it.hasLaws && (it.isIssue || it.hasMktNews);
+              if (picksFilter === 'pattern') return it.hasHammer || it.hasDigest;
+              if (picksFilter === 'issue_only') return it.isIssue && !it.hasLaws;
+              return true;
+            }).map(it => ({
+              ticker: it.ticker, name: it.name, market: it.market,
+              price: it.price, chgPct: it.chgPct,
+              reasonHtml: `<b class="text-amber-300">${it.grade} · ${it.total}점</b>` +
+                (it.hasLaws ? ` · 법칙${it.laws.length}개` : '') +
+                (it.hasHammer ? ' · 횡보매집봉' : '') +
+                (it.hasDigest ? ' · 매물소화' : '') +
+                (it.isIssue ? ' · 이슈급등' : '') +
+                (it.hasMktNews ? ' · 시황뉴스' : ''),
+              raw: it.raw || it,
+            }));
+            openCondResultPopup(`최종 추천주 · ${labelMap[picksFilter] || picksFilter}`, '종합 점수 순으로 정렬된 결과입니다.', fRows);
+          }
         });
       });
       // 초기 진입 시 스캔 데이터 기반 추천주 즉시 렌더
@@ -5271,14 +5298,133 @@
       });
     }
 
+    function closeCondResultPopup() {
+      const m = document.getElementById('condResultModal');
+      if (m) {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+    }
+
+    function openCondResultPopup(title, subtitle, rows) {
+      const m = document.getElementById('condResultModal');
+      const tbody = document.getElementById('crmTableBody');
+      if (!m || !tbody) return;
+      document.getElementById('crmTitle').textContent = title;
+      document.getElementById('crmSub').textContent = subtitle || '조건에 맞는 종목을 바로 확인하세요.';
+      document.getElementById('crmCountBadge').textContent = `${rows.length}종목`;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-10 text-center text-xs text-desk-muted">현재 조건에 해당하는 종목이 없습니다. 다른 조건을 체크하거나 실시간 새로고침을 먼저 눌러보세요.</td></tr>';
+      } else {
+        tbody.innerHTML = rows.slice(0, 50).map((r, i) => {
+          const chgCls = r.chgPct > 0 ? 'text-red-400' : (r.chgPct < 0 ? 'text-blue-400' : 'text-slate-200');
+          return `
+            <tr class="hover:bg-slate-800/50 transition">
+              <td class="px-3 py-2 text-center font-bold text-desk-muted">${i + 1}</td>
+              <td class="px-3 py-2">
+                <div class="font-bold text-white">${escapeHtml(r.name || r.ticker)}</div>
+                <div class="text-[10px] text-desk-muted">${r.ticker} · ${escapeHtml(r.market || 'KRX')}</div>
+              </td>
+              <td class="px-3 py-2 text-right whitespace-nowrap">
+                <div class="font-bold text-slate-100">${(r.price || 0).toLocaleString('ko-KR')}원</div>
+                <div class="text-[11px] font-bold ${chgCls}">${r.chgPct > 0 ? '+' : ''}${r.chgPct}%</div>
+              </td>
+              <td class="px-3 py-2 text-[11px] text-slate-200">${r.reasonHtml || '-'}</td>
+              <td class="px-3 py-2 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" data-crm-timing="${r.ticker}" class="px-2 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-[10px] font-bold text-emerald-100">타이밍</button>
+                  <button type="button" data-crm-chart="${r.ticker}" class="px-2 py-1 rounded-lg border border-red-500/40 bg-red-500/15 hover:bg-red-500/25 text-[10px] font-bold text-red-100">차트</button>
+                  <button type="button" data-crm-watch="${r.ticker}" class="px-2 py-1 rounded-lg border border-desk-border bg-slate-900 hover:bg-slate-800 text-[10px] font-bold text-amber-200">+ 관심</button>
+                </div>
+              </td>
+            </tr>`;
+        }).join('');
+
+        tbody.querySelectorAll('[data-crm-timing]').forEach(b => b.addEventListener('click', () => {
+          closeCondResultPopup();
+          openTimingForTicker(b.dataset.crmTiming);
+        }));
+        tbody.querySelectorAll('[data-crm-chart]').forEach(b => b.addEventListener('click', () => {
+          const t = b.dataset.crmChart;
+          const found = rows.find(x => x.ticker === t);
+          closeCondResultPopup();
+          if (found) openChartModal(found.raw || currentStocksMap[t] || found);
+        }));
+        tbody.querySelectorAll('[data-crm-watch]').forEach(b => b.addEventListener('click', () => {
+          const t = b.dataset.crmWatch;
+          const found = rows.find(x => x.ticker === t);
+          if (found && typeof addScanStockToWatchlist === 'function') addScanStockToWatchlist(found.raw || currentStocksMap[t] || found);
+        }));
+      }
+
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function openIssueConditionPopup(label) {
+      const onlyOutside = !!document.getElementById('issueOnlyOutside')?.checked;
+      const onlyNoNews = !!document.getElementById('issueOnlyNoNews')?.checked;
+      const onlyHammer = !!document.getElementById('issueOnlyHammer')?.checked;
+      const onlyDigest = !!document.getElementById('issueOnlyDigest')?.checked;
+      const onlyStreak = !!document.getElementById('issueOnlyStreak')?.checked;
+      const minChg = Number(document.getElementById('issueMinChg')?.value || 0);
+
+      const rows = issueItems.filter(row => {
+        if (issueSource === 'upper' && row.chgPct < minChg) return false;
+        const matched = currentStocksMap[row.ticker];
+        const inLaws = !!(matched && Array.isArray(matched.laws) && matched.laws.length > 0);
+        if (onlyOutside && inLaws) return false;
+        if (onlyNoNews && Array.isArray(row.news) && row.news.length > 0) return false;
+        if (onlyHammer && !checkBoxHammerForPicks(row.ticker)) return false;
+        if (onlyDigest && !checkVolDigestForPicks(row.ticker)) return false;
+        if (onlyStreak) {
+          const inv = issueInvestorMap[row.ticker];
+          if (!inv || inv.error || !(inv.frgnStreak >= 2 || inv.orgnStreak >= 2 || inv.etcStreak >= 2 || inv.dualStreak >= 1)) return false;
+        }
+        return true;
+      }).map(row => {
+        const newsTitle = (row.news && row.news[0]?.title) ? escapeHtml(row.news[0].title) : '<span class="text-slate-500">최신 뉴스 없음</span>';
+        const tags = [];
+        if (checkBoxHammerForPicks(row.ticker)) tags.push('<span class="rounded bg-purple-500/20 text-purple-200 px-1 py-0.2 text-[9px] mr-1">횡보매집봉</span>');
+        if (checkVolDigestForPicks(row.ticker)) tags.push('<span class="rounded bg-emerald-500/20 text-emerald-200 px-1 py-0.2 text-[9px] mr-1">매물소화</span>');
+        return {
+          ticker: row.ticker, name: row.name, market: row.market,
+          price: row.price, chgPct: row.chgPct,
+          reasonHtml: `${tags.join('')}<span class="line-clamp-1">${newsTitle}</span>`,
+          raw: issueRowToStock(row),
+        };
+      });
+
+      const activeNames = [
+        onlyOutside && '법칙 외', onlyNoNews && '무뉴스', onlyHammer && '횡보매집봉',
+        onlyDigest && '매물소화', onlyStreak && '연속순매수',
+      ].filter(Boolean).join(' · ') || '전체';
+      openCondResultPopup(`이슈종목 조건 결과 · ${label}`, `적용 필터: ${activeNames} (최소 등락률 ${minChg}%↑)`, rows);
+    }
+
     function initIssuesTab() {
       document.getElementById('btnIssueLive')?.addEventListener('click', toggleIssueLive);
       document.getElementById('btnIssueRefresh')?.addEventListener('click', () => fetchIssuesLive(false));
-      document.getElementById('issueOnlyOutside')?.addEventListener('change', renderIssuesTable);
-      document.getElementById('issueOnlyNoNews')?.addEventListener('change', renderIssuesTable);
-      document.getElementById('issueOnlyHammer')?.addEventListener('change', renderIssuesTable);
-      document.getElementById('issueOnlyDigest')?.addEventListener('change', renderIssuesTable);
-      document.getElementById('issueOnlyStreak')?.addEventListener('change', renderIssuesTable);
+      [
+        ['issueOnlyOutside', '매집법칙 외 종목만'],
+        ['issueOnlyNoNews', '무뉴스 급등·폭발만'],
+        ['issueOnlyHammer', '장기횡보·매집봉만'],
+        ['issueOnlyDigest', '대량거래·매물소화만'],
+        ['issueOnlyStreak', '연속 순매수만'],
+      ].forEach(([id, label]) => {
+        document.getElementById(id)?.addEventListener('change', (e) => {
+          renderIssuesTable();
+          if (e.target.checked) openIssueConditionPopup(label);
+        });
+      });
+      document.getElementById('btnCloseCrm')?.addEventListener('click', closeCondResultPopup);
+      document.getElementById('condResultModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'condResultModal') closeCondResultPopup();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeCondResultPopup();
+      });
       document.getElementById('btnIssueInvestor')?.addEventListener('click', fetchIssueInvestors);
       document.getElementById('btnLoadMarketNews')?.addEventListener('click', () => fetchMarketNews(false));
       document.querySelectorAll('.issue-src-btn').forEach(btn => {
@@ -5344,5 +5490,35 @@
       });
     }
   </script>
+  <!-- CONDITION FILTER POPUP MODAL (스크롤 없이 즉시 확인) -->
+  <div id="condResultModal" class="hidden fixed inset-0 z-[70] items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-6">
+    <div class="w-full max-w-4xl max-h-[85vh] rounded-2xl border border-amber-500/40 bg-desk-card shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-desk-border bg-slate-950/80 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id="crmTitle" class="text-sm sm:text-base font-extrabold text-white truncate">조건 충족 종목</h3>
+          <p id="crmSub" class="text-[11px] text-desk-muted truncate">조건을 체크하면 스크롤 없이 바로 팝업으로 보여줍니다.</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="crmCountBadge" class="rounded-full bg-amber-500/25 border border-amber-400/50 px-2.5 py-0.5 text-[11px] font-bold text-amber-100">0종목</span>
+          <button type="button" id="btnCloseCrm" class="px-2.5 py-1.5 rounded-lg border border-desk-border bg-slate-900 hover:bg-slate-800 text-xs font-bold text-slate-200">닫기 (ESC)</button>
+        </div>
+      </div>
+      <div class="overflow-y-auto scrollbar-thin flex-1">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="sticky top-0 bg-slate-950 border-b border-desk-border text-[11px] text-desk-muted z-10">
+            <tr>
+              <th class="px-3 py-2 text-center w-10">순위</th>
+              <th class="px-3 py-2 min-w-[130px]">종목명 / 코드</th>
+              <th class="px-3 py-2 text-right whitespace-nowrap">현재가 / 등락률</th>
+              <th class="px-3 py-2 min-w-[180px]">핵심 근거 · 최신 뉴스</th>
+              <th class="px-3 py-2 text-right whitespace-nowrap">실행</th>
+            </tr>
+          </thead>
+          <tbody id="crmTableBody" class="divide-y divide-desk-border/60"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
