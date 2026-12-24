@@ -163,6 +163,9 @@
           <button type="button" id="btnRefreshAllPicks" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-extrabold text-slate-950 inline-flex items-center gap-1.5 transition">
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>실시간 통합 재계산
           </button>
+          <button type="button" id="btnPicksPremarket" class="px-3 py-2 rounded-xl border border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 text-xs font-bold text-sky-200 inline-flex items-center gap-1.5 transition">
+            <i data-lucide="sunrise" class="w-3.5 h-3.5"></i>장전 예상체결(ka10029)
+          </button>
           <button type="button" id="btnPicksGotoTiming" class="px-3 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-bold text-emerald-200 inline-flex items-center gap-1.5 transition">
             <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>호가 타이밍 보기
           </button>
@@ -478,6 +481,7 @@
             <button type="button" data-isource="upper" class="issue-src-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-red-500/60 bg-red-500/20 text-red-100">등락률 상위 (ka10027)</button>
             <button type="button" data-isource="qty" class="issue-src-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800">거래량 급증 (ka10023)</button>
             <button type="button" data-isource="val" class="issue-src-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800">거래대금 상위 (ka10032)</button>
+            <button type="button" data-isource="premarket" class="issue-src-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20">장전 예상체결 (ka10029)</button>
           </div>
           <div class="flex flex-wrap items-center gap-1.5" id="issueMarketBtns">
             <button type="button" data-imarket="000" class="issue-mkt-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-sky-500/60 bg-sky-500/20 text-sky-100">전체</button>
@@ -4576,9 +4580,11 @@
       const banner = document.getElementById('issueBanner');
       if (!silent) setIssueUi(issueLiveOn ? 'on' : 'off', '이슈종목 데이터를 불러오는 중...');
       try {
-        const endpoint = issueSource === 'upper'
-          ? `${KIWOOM_LOCAL_BASE}/api/issues?market=${encodeURIComponent(issueMarket)}&limit=35&min_chg=0`
-          : `${KIWOOM_LOCAL_BASE}/api/surge?market=${encodeURIComponent(issueMarket)}&mode=${encodeURIComponent(issueSource)}&limit=35`;
+        const endpoint = issueSource === 'premarket'
+          ? `${KIWOOM_LOCAL_BASE}/api/premarket?market=${encodeURIComponent(issueMarket)}&limit=35`
+          : (issueSource === 'upper'
+            ? `${KIWOOM_LOCAL_BASE}/api/issues?market=${encodeURIComponent(issueMarket)}&limit=35&min_chg=0`
+            : `${KIWOOM_LOCAL_BASE}/api/surge?market=${encodeURIComponent(issueMarket)}&mode=${encodeURIComponent(issueSource)}&limit=35`);
         const res = await fetch(endpoint, { cache: 'no-store' });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -4592,7 +4598,7 @@
         if (banner) banner.classList.add('hidden');
         renderIssuesTable();
         if (typeof renderFinalPicks === 'function') renderFinalPicks();
-        const apiLabel = issueSource === 'qty' ? 'ka10023 거래량급증' : (issueSource === 'val' ? 'ka10032 거래대금상위' : 'ka10027 등락률상위');
+        const apiLabel = issueSource === 'premarket' ? 'ka10029 장전예상체결' : (issueSource === 'qty' ? 'ka10023 거래량급증' : (issueSource === 'val' ? 'ka10032 거래대금상위' : 'ka10027 등락률상위'));
         setIssueUi(issueLiveOn ? 'on' : 'off', `키움 ${apiLabel}(${data.mode || '실전'}) + 네이버 뉴스 · ${issueItems.length}종목 수신 (${issueLastUpdated})`);
       } catch (err) {
         if (banner) banner.classList.remove('hidden');
@@ -5022,6 +5028,17 @@
 
     function initPicksTab() {
       document.getElementById('btnRefreshAllPicks')?.addEventListener('click', refreshAllPicksLive);
+      document.getElementById('btnPicksPremarket')?.addEventListener('click', () => {
+        issueSource = 'premarket';
+        document.querySelectorAll('.issue-src-btn').forEach(b => {
+          const active = b.dataset.isource === 'premarket';
+          b.className = active
+            ? 'issue-src-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-red-500/60 bg-red-500/20 text-red-100'
+            : 'issue-src-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-desk-border bg-slate-900 text-slate-300 hover:bg-slate-800';
+        });
+        switchTab('issues');
+        fetchIssuesLive(false);
+      });
       document.getElementById('btnPicksGotoTiming')?.addEventListener('click', () => {
         const top = buildFinalPicksList()[0];
         if (top) openTimingForTicker(top.ticker);
