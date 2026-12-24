@@ -91,7 +91,7 @@
 <body class="min-h-screen antialiased selection:bg-red-500/30 selection:text-white">
   <!-- Header -->
   <header class="sticky top-0 z-40 border-b border-desk-border bg-[#0a0f1c]/95 backdrop-blur-md">
-    <div class="mx-auto max-w-7xl px-3 sm:px-6 py-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div class="mx-auto max-w-[1720px] px-2.5 sm:px-4 py-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="h-9 w-9 shrink-0 rounded-xl bg-gradient-to-br from-red-500 to-rose-700 flex items-center justify-center shadow-lg shadow-red-900/40">
@@ -144,7 +144,7 @@
     </div>
   </header>
 
-  <main class="mx-auto max-w-7xl px-3 sm:px-6 py-5 sm:py-6">
+  <main class="mx-auto max-w-[1720px] px-2.5 sm:px-4 py-5 sm:py-6">
     <!-- TAB -1: FINAL RECOMMENDED STOCKS (CORE RESULT) -->
     <section id="tab-picks" class="space-y-4">
       <div class="rounded-2xl border border-amber-500/40 bg-gradient-to-br from-slate-900 via-desk-card to-red-950/30 p-4 sm:p-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -525,7 +525,7 @@
       </div>
 
       <!-- Collapsible Risk Checklist -->
-      <details class="rounded-2xl border border-desk-border bg-desk-card p-3.5 group">
+      <details id="riskDetailsBox" class="rounded-2xl border border-desk-border bg-desk-card p-3.5 group">
         <summary class="cursor-pointer flex items-center justify-between text-xs sm:text-sm font-bold text-slate-100 list-none select-none">
           <span class="flex items-center gap-2"><i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>작전주·이상 수급 리스크 체크리스트 (진입 전 필수 확인)</span>
           <span id="riskScoreBadge" class="rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200">위험 항목 0 / 5 · 정상</span>
@@ -567,10 +567,10 @@
         <p>당일 실시간 등락률 상위 종목(<code>ka10027</code>)과 최신 뉴스는 내 PC <b>초절정</b> 폴더의 <code>Kiwoom Realtime Local.exe</code>가 실행 중일 때 실시간으로 반영됩니다. 실행 후 위 <b>새로고침</b> 또는 <b>이슈 실시간 ON</b>을 눌러주세요.</p>
       </div>
 
-      <!-- 2단 레이아웃: 왼쪽(종목 순위표 바로 노출) + 오른쪽(접고 펼치는 세로형 종합시황 뉴스) -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- 2단 레이아웃: 왼쪽(종목 순위표 넓게) + 오른쪽(항상 오른쪽에서 접고 펼치는 종합시황 뉴스) -->
+      <div class="flex flex-col lg:flex-row gap-3 items-start">
         <!-- Left: Issues Ranking Table -->
-        <div id="issuesTableCol" class="lg:col-span-8 rounded-2xl border border-desk-border bg-desk-card overflow-hidden transition-all">
+        <div id="issuesTableCol" class="w-full lg:flex-1 min-w-0 rounded-2xl border border-desk-border bg-desk-card overflow-hidden transition-all">
           <div class="overflow-x-auto scrollbar-thin max-h-[680px] overflow-y-auto">
             <table class="w-full text-left border-collapse text-xs sm:text-sm">
               <thead class="sticky top-0 z-10 bg-slate-950">
@@ -596,8 +596,8 @@
           </div>
         </div>
 
-        <!-- Right: Compact Vertical Collapsible Market News Sidebar -->
-        <div id="mktNewsPanel" class="lg:col-span-4 rounded-2xl border border-desk-border bg-desk-card p-3.5">
+        <!-- Right: Compact Vertical Collapsible Market News Sidebar (Always stays on the right!) -->
+        <div id="mktNewsPanel" class="w-full lg:w-[340px] xl:w-[380px] shrink-0 rounded-2xl border border-desk-border bg-desk-card p-3 transition-all">
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
               <h3 class="text-sm font-bold text-white flex items-center gap-1.5 truncate">
@@ -4653,6 +4653,7 @@
         if (banner) banner.classList.add('hidden');
         renderIssuesTable();
         if (typeof renderFinalPicks === 'function') renderFinalPicks();
+        if (typeof window._renderRiskMatchedStocks === 'function') window._renderRiskMatchedStocks();
         const apiLabel = issueSource === 'premarket' ? 'ka10029 장전예상체결' : (issueSource === 'qty' ? 'ka10023 거래량급증' : (issueSource === 'val' ? 'ka10032 거래대금상위' : 'ka10027 등락률상위'));
         setIssueUi(issueLiveOn ? 'on' : 'off', `키움 ${apiLabel}(${data.mode || '실전'}) + 네이버 뉴스 · ${issueItems.length}종목 수신 (${issueLastUpdated})`);
       } catch (err) {
@@ -5508,16 +5509,17 @@
         mktNewsCollapsed = !mktNewsCollapsed;
         const body = document.getElementById('mktNewsBodyWrap');
         const btn = document.getElementById('btnToggleMktNews');
-        const leftCol = document.getElementById('issuesTableCol');
+        const refreshBtn = document.getElementById('btnLoadMarketNews');
+        const statusEl = document.getElementById('mktNewsStatus');
         const rightCol = document.getElementById('mktNewsPanel');
         if (body) body.classList.toggle('hidden', mktNewsCollapsed);
+        if (refreshBtn) refreshBtn.classList.toggle('hidden', mktNewsCollapsed);
+        if (statusEl) statusEl.classList.toggle('hidden', mktNewsCollapsed);
         if (btn) btn.textContent = mktNewsCollapsed ? '펼치기' : '접기';
-        if (leftCol && rightCol) {
-          leftCol.classList.toggle('lg:col-span-8', !mktNewsCollapsed);
-          leftCol.classList.toggle('lg:col-span-12', mktNewsCollapsed);
-          rightCol.classList.toggle('lg:col-span-4', !mktNewsCollapsed);
-          rightCol.classList.toggle('lg:col-span-12', mktNewsCollapsed);
-          rightCol.classList.toggle('lg:order-first', mktNewsCollapsed);
+        if (rightCol) {
+          rightCol.classList.toggle('lg:w-[340px]', !mktNewsCollapsed);
+          rightCol.classList.toggle('xl:w-[380px]', !mktNewsCollapsed);
+          rightCol.classList.toggle('lg:w-[155px]', mktNewsCollapsed);
         }
       });
       document.querySelectorAll('.issue-src-btn').forEach(btn => {
@@ -5534,6 +5536,8 @@
       });
       // 리스크 체크리스트 점수 계산 + 해당 리스크 종목 즉시 표시
       const renderRiskMatchedStocks = () => {
+        const det = document.getElementById('riskDetailsBox');
+        if (det && document.querySelectorAll('.risk-chk:checked').length > 0) det.open = true;
         const checkedKeys = [...document.querySelectorAll('.risk-chk:checked')].map(el => el.dataset.riskKey).filter(Boolean);
         const box = document.getElementById('riskMatchBox');
         const list = document.getElementById('riskMatchList');
@@ -5565,7 +5569,11 @@
         box.classList.remove('hidden');
         if (cnt) cnt.textContent = `${matched.length}종목`;
         if (matched.length === 0) {
-          list.innerHTML = '<span class="text-xs text-desk-muted">현재 불러온 종목 중 해당 조건에 걸린 종목이 없습니다.</span>';
+          list.innerHTML = `<span class="text-xs text-desk-muted">${
+            issueItems.length === 0
+              ? '현재 불러온 실시간 이슈종목이 없습니다. 상단 <b>새로고침</b>을 누른 뒤 다시 체크해 보세요.'
+              : '현재 불러온 종목 중 선택한 리스크 기준에 걸린 종목이 없습니다.'
+          }</span>`;
           return;
         }
         list.innerHTML = matched.slice(0, 30).map(({ st, hitReasons }) => `
@@ -5583,6 +5591,7 @@
         list.querySelectorAll('[data-rk-timing]').forEach(b => b.addEventListener('click', () => openTimingForTicker(b.dataset.rkTiming)));
       };
 
+      window._renderRiskMatchedStocks = renderRiskMatchedStocks;
       document.querySelectorAll('.risk-chk').forEach(chk => {
         chk.addEventListener('change', () => {
           const n = document.querySelectorAll('.risk-chk:checked').length;
