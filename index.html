@@ -554,57 +554,63 @@
         </div>
       </details>
 
-      <!-- 종합시황뉴스 → 연관 급등종목 실시간 매칭 -->
-      <div class="rounded-2xl border border-desk-border bg-desk-card p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-bold text-white flex items-center gap-2">
-              <i data-lucide="newspaper" class="w-4 h-4 text-sky-400"></i>종합시황 뉴스 · 연관 급등종목
-            </h3>
-            <p id="mktNewsStatus" class="text-[11px] text-desk-muted mt-0.5">네이버 증권 주요·랭킹 시황 뉴스와 키움(ka10027) 실시간 급등종목을 자동 연결합니다.</p>
-          </div>
-          <button type="button" id="btnLoadMarketNews" class="px-3 py-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 text-xs font-bold text-sky-200 inline-flex items-center gap-1.5 transition">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>시황뉴스 불러오기
-          </button>
-        </div>
-        <div id="mktNewsList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-          <div class="rounded-xl border border-desk-border/60 bg-slate-950/60 px-3 py-4 text-xs text-desk-muted md:col-span-2 text-center">
-            <b>시황뉴스 불러오기</b> 또는 <b>이슈 실시간 ON</b>을 눌러 종합시황 뉴스와 연관 급등종목을 확인하세요.
-          </div>
-        </div>
-      </div>
-
       <!-- Connection / Empty Banner -->
       <div id="issueBanner" class="hidden rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-100 leading-relaxed">
         <p class="font-bold text-amber-200 mb-1">키움 로컬 서버(8787) 연결이 필요합니다</p>
         <p>당일 실시간 등락률 상위 종목(<code>ka10027</code>)과 최신 뉴스는 내 PC <b>초절정</b> 폴더의 <code>Kiwoom Realtime Local.exe</code>가 실행 중일 때 실시간으로 반영됩니다. 실행 후 위 <b>새로고침</b> 또는 <b>이슈 실시간 ON</b>을 눌러주세요.</p>
       </div>
 
-      <!-- Issues Table -->
-      <div class="rounded-2xl border border-desk-border bg-desk-card overflow-hidden">
-        <div class="overflow-x-auto scrollbar-thin">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr class="border-b border-desk-border bg-slate-950/70 text-[11px] uppercase text-desk-muted">
-                <th class="px-3 py-2.5 text-center w-12">순위</th>
-                <th class="px-3 py-2.5 min-w-[150px]">종목명 / 코드</th>
-                <th class="px-3 py-2.5 text-right whitespace-nowrap">현재가</th>
-                <th class="px-3 py-2.5 text-right whitespace-nowrap">등락률</th>
-                <th class="px-3 py-2.5 text-right whitespace-nowrap hidden md:table-cell">거래대금(억)</th>
-                <th class="px-3 py-2.5 min-w-[220px]">최신 뉴스 · 이슈</th>
-                <th class="px-3 py-2.5 text-center whitespace-nowrap">법칙 구분</th>
-                <th class="px-3 py-2.5 text-right whitespace-nowrap">작업</th>
-              </tr>
-            </thead>
-            <tbody id="issuesTableBody" class="divide-y divide-desk-border/60">
-              <tr>
-                <td colspan="8" class="px-4 py-10 text-center text-xs text-desk-muted">
-                  <b>이슈 실시간 ON</b> 또는 <b>새로고침</b>을 눌러 당일 이슈·뉴스 급등 종목을 불러오세요.
-                </td>
-              </tr>
-            </tbody>
-          </table>
+      <!-- 2단 레이아웃: 왼쪽(종목 순위표 바로 노출) + 오른쪽(접고 펼치는 세로형 종합시황 뉴스) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left: Issues Ranking Table -->
+        <div class="lg:col-span-8 rounded-2xl border border-desk-border bg-desk-card overflow-hidden">
+          <div class="overflow-x-auto scrollbar-thin max-h-[680px] overflow-y-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="sticky top-0 z-10 bg-slate-950">
+                <tr class="border-b border-desk-border text-[11px] uppercase text-desk-muted">
+                  <th class="px-2.5 py-2.5 text-center w-10">순위</th>
+                  <th class="px-2.5 py-2.5 min-w-[130px]">종목명 / 코드</th>
+                  <th class="px-2.5 py-2.5 text-right whitespace-nowrap">현재가</th>
+                  <th class="px-2.5 py-2.5 text-right whitespace-nowrap">등락률</th>
+                  <th class="px-2.5 py-2.5 text-right whitespace-nowrap hidden xl:table-cell">거래대금(억)</th>
+                  <th class="px-2.5 py-2.5 min-w-[170px]">최신 뉴스 · 이슈</th>
+                  <th class="px-2.5 py-2.5 text-center whitespace-nowrap">구분</th>
+                  <th class="px-2.5 py-2.5 text-right whitespace-nowrap">작업</th>
+                </tr>
+              </thead>
+              <tbody id="issuesTableBody" class="divide-y divide-desk-border/60">
+                <tr>
+                  <td colspan="8" class="px-4 py-10 text-center text-xs text-desk-muted">
+                    <b>이슈 실시간 ON</b> 또는 <b>새로고침</b>을 눌러 당일 이슈·뉴스 급등 종목을 불러오세요.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
+
+        <!-- Right: Compact Vertical Collapsible Market News Sidebar -->
+        <details open class="lg:col-span-4 rounded-2xl border border-desk-border bg-desk-card p-3.5 group">
+          <summary class="cursor-pointer list-none select-none flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-white flex items-center gap-1.5 truncate">
+                <i data-lucide="newspaper" class="w-4 h-4 text-sky-400 shrink-0"></i>종합시황 뉴스 · 연관종목
+              </h3>
+              <p id="mktNewsStatus" class="text-[10px] text-desk-muted mt-0.5 truncate">클릭해서 접기 / 펼치기 가능</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="btnLoadMarketNews" class="px-2.5 py-1 rounded-lg border border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 text-[11px] font-bold text-sky-200 inline-flex items-center gap-1 transition">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i>갱신
+              </button>
+              <span class="px-2 py-1 rounded-lg border border-desk-border bg-slate-900 text-[10px] text-slate-300">접기/펼치기</span>
+            </div>
+          </summary>
+          <div id="mktNewsList" class="mt-3 pt-2.5 border-t border-desk-border/60 space-y-2 max-h-[590px] overflow-y-auto scrollbar-thin pr-1">
+            <div class="rounded-xl border border-desk-border/60 bg-slate-950/60 px-3 py-4 text-xs text-desk-muted text-center">
+              <b>갱신</b> 또는 <b>이슈 실시간 ON</b>을 눌러 종합시황 뉴스와 연관 급등종목을 확인하세요.
+            </div>
+          </div>
+        </details>
       </div>
       <div class="rounded-xl border border-desk-border/70 bg-slate-950/50 px-3.5 py-2.5 text-[11px] text-desk-muted">
         ※ 행에 마우스를 올리면 60일 일봉 팝업(데이터 보유 시), <b>두 번 클릭</b>하거나 <b>차트</b> 버튼을 누르면 일봉·주봉·분봉 상세 차트가 열립니다.
@@ -4658,7 +4664,7 @@
         });
         if (typeof renderFinalPicks === 'function') renderFinalPicks();
         if (items.length === 0) {
-          listEl.innerHTML = '<div class="rounded-xl border border-desk-border/60 bg-slate-950/60 px-3 py-4 text-xs text-desk-muted md:col-span-2 text-center">현재 조회된 시황 뉴스가 없습니다.</div>';
+          listEl.innerHTML = '<div class="rounded-xl border border-desk-border/60 bg-slate-950/60 px-3 py-4 text-xs text-desk-muted text-center">현재 조회된 시황 뉴스가 없습니다.</div>';
         } else {
           listEl.innerHTML = items.map(n => {
             const catCls = n.category === '주요시황' ? 'bg-red-500/20 text-red-200 border-red-500/30' : 'bg-sky-500/20 text-sky-200 border-sky-500/30';
@@ -5426,7 +5432,7 @@
         if (e.key === 'Escape') closeCondResultPopup();
       });
       document.getElementById('btnIssueInvestor')?.addEventListener('click', fetchIssueInvestors);
-      document.getElementById('btnLoadMarketNews')?.addEventListener('click', () => fetchMarketNews(false));
+      document.getElementById('btnLoadMarketNews')?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); fetchMarketNews(false); });
       document.querySelectorAll('.issue-src-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           issueSource = btn.dataset.isource || 'upper';
