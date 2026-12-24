@@ -532,25 +532,32 @@
         </summary>
         <div class="mt-3 pt-3 border-t border-desk-border/60 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-xs text-slate-200">
           <label class="flex items-start gap-2 rounded-xl border border-desk-border/70 bg-slate-950/60 p-2.5 cursor-pointer hover:bg-slate-900">
-            <input type="checkbox" class="risk-chk accent-red-500 mt-0.5" />
+            <input type="checkbox" data-risk-key="cb_bw" class="risk-chk accent-red-500 mt-0.5" />
             <span><b>CB·BW·유상증자 공시</b><br/><span class="text-[11px] text-desk-muted">전환가 하향·물량 출회 리스크</span></span>
           </label>
           <label class="flex items-start gap-2 rounded-xl border border-desk-border/70 bg-slate-950/60 p-2.5 cursor-pointer hover:bg-slate-900">
-            <input type="checkbox" class="risk-chk accent-red-500 mt-0.5" />
-            <span><b>투자주의·경고·단기과열</b><br/><span class="text-[11px] text-desk-muted">지정 시 변동성 확대·거래정지 주의</span></span>
+            <input type="checkbox" data-risk-key="overheat" class="risk-chk accent-red-500 mt-0.5" />
+            <span><b>투자주의·경고·단기과열</b><br/><span class="text-[11px] text-desk-muted">급등 과열(15%↑)·경고 법칙 포함</span></span>
           </label>
           <label class="flex items-start gap-2 rounded-xl border border-desk-border/70 bg-slate-950/60 p-2.5 cursor-pointer hover:bg-slate-900">
-            <input type="checkbox" class="risk-chk accent-red-500 mt-0.5" />
-            <span><b>최대주주 변경·연속 적자</b><br/><span class="text-[11px] text-desk-muted">자본잠식·관리종목 지정 우려</span></span>
+            <input type="checkbox" data-risk-key="deficit" class="risk-chk accent-red-500 mt-0.5" />
+            <span><b>최대주주 변경·연속 적자</b><br/><span class="text-[11px] text-desk-muted">뉴스에 적자·관리·최대주주 언급</span></span>
           </label>
           <label class="flex items-start gap-2 rounded-xl border border-desk-border/70 bg-slate-950/60 p-2.5 cursor-pointer hover:bg-slate-900">
-            <input type="checkbox" class="risk-chk accent-red-500 mt-0.5" />
-            <span><b>유통주식수 극소·품절주</b><br/><span class="text-[11px] text-desk-muted">호가 공백으로 급락 시 매도 어려움</span></span>
+            <input type="checkbox" data-risk-key="low_float" class="risk-chk accent-red-500 mt-0.5" />
+            <span><b>유통주식수 극소·품절주</b><br/><span class="text-[11px] text-desk-muted">저거래대금(50억 미만) 급등 의심</span></span>
           </label>
           <label class="flex items-start gap-2 rounded-xl border border-desk-border/70 bg-slate-950/60 p-2.5 cursor-pointer hover:bg-slate-900">
-            <input type="checkbox" class="risk-chk accent-red-500 mt-0.5" />
-            <span><b>무뉴스 거래량 폭발</b><br/><span class="text-[11px] text-desk-muted">확인되지 않은 재료·선취매 가능성</span></span>
+            <input type="checkbox" data-risk-key="no_news_vol" class="risk-chk accent-red-500 mt-0.5" />
+            <span><b>무뉴스 거래량 폭발</b><br/><span class="text-[11px] text-desk-muted">최신 뉴스 없이 급등·거래량 폭발</span></span>
           </label>
+        </div>
+        <div id="riskMatchBox" class="hidden mt-3 pt-3 border-t border-desk-border/60 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-amber-200">선택한 리스크 기준에 해당하는 종목</span>
+            <span id="riskMatchCount" class="text-[11px] text-desk-muted">0종목</span>
+          </div>
+          <div id="riskMatchList" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto scrollbar-thin"></div>
         </div>
       </details>
 
@@ -2894,8 +2901,39 @@
         cvs.width = 290; cvs.height = 168;
         ctx.fillStyle = '#070b15'; ctx.fillRect(0, 0, 290, 168);
         ctx.fillStyle = '#94a3b8'; ctx.font = '11px Pretendard, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('새 scanner.py 실행 후 차트가 표시됩니다', 145, 86);
-        document.getElementById('hcFooter').innerHTML = '<span>캔들 데이터 없음</span><span class="text-amber-300">두 번 클릭 시 상세 차트 열림</span>';
+        const ticker = stk.ticker;
+        if (!window._hoverFetching) window._hoverFetching = {};
+        if (!window._hoverFetching[ticker]) {
+          ctx.fillText('키움 일봉 차트 불러오는 중...', 145, 86);
+          document.getElementById('hcFooter').innerHTML = '<span>일봉 조회 중...</span><span class="text-amber-300">두 번 클릭 시 상세 차트 열림</span>';
+          window._hoverFetching[ticker] = true;
+          fetch(`${KIWOOM_LOCAL_BASE}/api/chart?code=${encodeURIComponent(ticker)}&type=day`, { cache: 'no-store' })
+            .then(r => r.ok ? r.json() : null)
+            .then(d => {
+              if (d && Array.isArray(d.candles) && d.candles.length > 0) {
+                if (!scanData) scanData = { charts: {}, laws: {}, topCandidates: [] };
+                if (!scanData.charts) scanData.charts = {};
+                scanData.charts[ticker] = { candles: d.candles.slice(-60) };
+                if (!popup.classList.contains('hidden') && document.getElementById('hcTitle').textContent.includes(`(${ticker})`)) {
+                  drawCandleChart('hoverCandleCanvas', null, scanData.charts[ticker], { 5: true, 10: true, 20: true, 240: true });
+                  document.getElementById('hcFooter').innerHTML = '<span>60일 일봉(키움 실시간)</span><span class="text-amber-300">두 번 클릭 시 상세 차트 열림</span>';
+                }
+              } else {
+                window._hoverFetching[ticker] = 'empty';
+              }
+            })
+            .catch(() => {
+              window._hoverFetching[ticker] = 'err';
+              if (!popup.classList.contains('hidden') && document.getElementById('hcTitle').textContent.includes(`(${ticker})`)) {
+                ctx.fillStyle = '#070b15'; ctx.fillRect(0, 0, 290, 168);
+                ctx.fillStyle = '#94a3b8'; ctx.font = '11px Pretendard, sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('키움 로컬 서버 연결 시 일봉 표시', 145, 86);
+              }
+            });
+        } else {
+          ctx.fillText('차트 데이터 없음 (두 번 클릭해 열기)', 145, 86);
+          document.getElementById('hcFooter').innerHTML = '<span>캔들 데이터 없음</span><span class="text-amber-300">두 번 클릭 시 상세 차트 열림</span>';
+        }
       }
     }
 
@@ -5441,47 +5479,6 @@
       m.classList.add('flex');
     }
 
-    function openIssueConditionPopup(label) {
-      const onlyOutside = !!document.getElementById('issueOnlyOutside')?.checked;
-      const onlyNoNews = !!document.getElementById('issueOnlyNoNews')?.checked;
-      const onlyHammer = !!document.getElementById('issueOnlyHammer')?.checked;
-      const onlyDigest = !!document.getElementById('issueOnlyDigest')?.checked;
-      const onlyStreak = !!document.getElementById('issueOnlyStreak')?.checked;
-      const minChg = Number(document.getElementById('issueMinChg')?.value || 0);
-
-      const rows = issueItems.filter(row => {
-        if (issueSource === 'upper' && row.chgPct < minChg) return false;
-        const matched = currentStocksMap[row.ticker];
-        const inLaws = !!(matched && Array.isArray(matched.laws) && matched.laws.length > 0);
-        if (onlyOutside && inLaws) return false;
-        if (onlyNoNews && Array.isArray(row.news) && row.news.length > 0) return false;
-        if (onlyHammer && !checkBoxHammerForPicks(row.ticker)) return false;
-        if (onlyDigest && !checkVolDigestForPicks(row.ticker)) return false;
-        if (onlyStreak) {
-          const inv = issueInvestorMap[row.ticker];
-          if (!inv || inv.error || !(inv.frgnStreak >= 2 || inv.orgnStreak >= 2 || inv.etcStreak >= 2 || inv.dualStreak >= 1)) return false;
-        }
-        return true;
-      }).map(row => {
-        const newsTitle = (row.news && row.news[0]?.title) ? escapeHtml(row.news[0].title) : '<span class="text-slate-500">최신 뉴스 없음</span>';
-        const tags = [];
-        if (checkBoxHammerForPicks(row.ticker)) tags.push('<span class="rounded bg-purple-500/20 text-purple-200 px-1 py-0.2 text-[9px] mr-1">횡보매집봉</span>');
-        if (checkVolDigestForPicks(row.ticker)) tags.push('<span class="rounded bg-emerald-500/20 text-emerald-200 px-1 py-0.2 text-[9px] mr-1">매물소화</span>');
-        return {
-          ticker: row.ticker, name: row.name, market: row.market,
-          price: row.price, chgPct: row.chgPct,
-          reasonHtml: `${tags.join('')}<span class="line-clamp-1">${newsTitle}</span>`,
-          raw: issueRowToStock(row),
-        };
-      });
-
-      const activeNames = [
-        onlyOutside && '법칙 외', onlyNoNews && '무뉴스', onlyHammer && '횡보매집봉',
-        onlyDigest && '매물소화', onlyStreak && '연속순매수',
-      ].filter(Boolean).join(' · ') || '전체';
-      openCondResultPopup(`이슈종목 조건 결과 · ${label}`, `적용 필터: ${activeNames} (최소 등락률 ${minChg}%↑)`, rows);
-    }
-
     function initIssuesTab() {
       document.getElementById('btnIssueLive')?.addEventListener('click', toggleIssueLive);
       document.getElementById('btnIssueRefresh')?.addEventListener('click', () => fetchIssuesLive(false));
@@ -5520,6 +5517,7 @@
           leftCol.classList.toggle('lg:col-span-12', mktNewsCollapsed);
           rightCol.classList.toggle('lg:col-span-4', !mktNewsCollapsed);
           rightCol.classList.toggle('lg:col-span-12', mktNewsCollapsed);
+          rightCol.classList.toggle('lg:order-first', mktNewsCollapsed);
         }
       });
       document.querySelectorAll('.issue-src-btn').forEach(btn => {
@@ -5534,22 +5532,74 @@
           fetchIssuesLive(false);
         });
       });
-      // 리스크 체크리스트 점수 계산
+      // 리스크 체크리스트 점수 계산 + 해당 리스크 종목 즉시 표시
+      const renderRiskMatchedStocks = () => {
+        const checkedKeys = [...document.querySelectorAll('.risk-chk:checked')].map(el => el.dataset.riskKey).filter(Boolean);
+        const box = document.getElementById('riskMatchBox');
+        const list = document.getElementById('riskMatchList');
+        const cnt = document.getElementById('riskMatchCount');
+        if (!box || !list) return;
+        if (checkedKeys.length === 0) {
+          box.classList.add('hidden');
+          list.innerHTML = '';
+          return;
+        }
+        const poolMap = new Map();
+        Object.values(currentStocksMap || {}).forEach(st => poolMap.set(st.ticker, st));
+        (issueItems || []).forEach(r => poolMap.set(r.ticker, { ...(poolMap.get(r.ticker) || {}), ...r }));
+        const matched = [];
+        poolMap.forEach(st => {
+          const newsTxt = (st.news || []).map(x => x.title || '').join(' ');
+          const laws = Array.isArray(st.laws) ? st.laws : [];
+          const chg = Number(st.chgPct || 0);
+          const val = Number(st.tradingValEok || 0);
+          const hitReasons = [];
+          if (checkedKeys.includes('cb_bw') && /CB|BW|전환사채|유상증자|신주인수권|증자/i.test(newsTxt)) hitReasons.push('CB·BW·증자');
+          if (checkedKeys.includes('overheat') && (chg >= 15 || laws.includes('v_stair_warn') || laws.includes('p_ddong') || /투자주의|투자경고|단기과열/.test(newsTxt))) hitReasons.push('과열·경고');
+          if (checkedKeys.includes('deficit') && /최대주주|적자|관리종목|상장폐지|자본잠식|영업손실/.test(newsTxt)) hitReasons.push('최대주주·적자');
+          if (checkedKeys.includes('low_float') && (chg >= 8 && val > 0 && val < 50)) hitReasons.push('품절·저거래');
+          if (checkedKeys.includes('no_news_vol') && (!Array.isArray(st.news) || st.news.length === 0) && (chg >= 3 || Number(st.surgePct || 0) >= 50)) hitReasons.push('무뉴스폭발');
+          if (hitReasons.length > 0) matched.push({ st, hitReasons });
+        });
+        matched.sort((a, b) => Number(b.st.chgPct || 0) - Number(a.st.chgPct || 0));
+        box.classList.remove('hidden');
+        if (cnt) cnt.textContent = `${matched.length}종목`;
+        if (matched.length === 0) {
+          list.innerHTML = '<span class="text-xs text-desk-muted">현재 불러온 종목 중 해당 조건에 걸린 종목이 없습니다.</span>';
+          return;
+        }
+        list.innerHTML = matched.slice(0, 30).map(({ st, hitReasons }) => `
+          <span class="inline-flex items-center rounded-lg border border-red-500/40 bg-red-500/10 overflow-hidden text-[11px]">
+            <button type="button" data-rk-chart="${st.ticker}" class="px-2 py-1 font-bold text-slate-100 hover:bg-red-500/20">
+              ${escapeHtml(st.name || st.ticker)} <span class="${Number(st.chgPct || 0) >= 0 ? 'text-red-300' : 'text-blue-300'}">${Number(st.chgPct || 0) > 0 ? '+' : ''}${st.chgPct || 0}%</span>
+              <span class="ml-1 text-[9px] text-amber-200">${hitReasons.join('·')}</span>
+            </button>
+            <button type="button" data-rk-timing="${st.ticker}" class="px-1.5 py-1 border-l border-red-500/30 text-[10px] text-emerald-200 hover:bg-emerald-500/20">호가</button>
+          </span>`).join('');
+        list.querySelectorAll('[data-rk-chart]').forEach(b => b.addEventListener('click', () => {
+          const st = poolMap.get(b.dataset.rkChart);
+          if (st) openChartModal(st);
+        }));
+        list.querySelectorAll('[data-rk-timing]').forEach(b => b.addEventListener('click', () => openTimingForTicker(b.dataset.rkTiming)));
+      };
+
       document.querySelectorAll('.risk-chk').forEach(chk => {
         chk.addEventListener('change', () => {
           const n = document.querySelectorAll('.risk-chk:checked').length;
           const badge = document.getElementById('riskScoreBadge');
-          if (!badge) return;
-          if (n >= 3) {
-            badge.className = 'rounded-full bg-red-500/20 border border-red-500/50 px-2.5 py-0.5 text-[11px] font-bold text-red-200';
-            badge.textContent = `위험 항목 ${n} / 5 · 고위험 (관망 권장)`;
-          } else if (n >= 1) {
-            badge.className = 'rounded-full bg-amber-500/20 border border-amber-500/50 px-2.5 py-0.5 text-[11px] font-bold text-amber-200';
-            badge.textContent = `위험 항목 ${n} / 5 · 주의`;
-          } else {
-            badge.className = 'rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200';
-            badge.textContent = '위험 항목 0 / 5 · 정상';
+          if (badge) {
+            if (n >= 3) {
+              badge.className = 'rounded-full bg-red-500/20 border border-red-500/50 px-2.5 py-0.5 text-[11px] font-bold text-red-200';
+              badge.textContent = `위험 항목 ${n} / 5 · 고위험 (관망 권장)`;
+            } else if (n >= 1) {
+              badge.className = 'rounded-full bg-amber-500/20 border border-amber-500/50 px-2.5 py-0.5 text-[11px] font-bold text-amber-200';
+              badge.textContent = `위험 항목 ${n} / 5 · 주의`;
+            } else {
+              badge.className = 'rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-0.5 text-[11px] font-bold text-emerald-200';
+              badge.textContent = '위험 항목 0 / 5 · 정상';
+            }
           }
+          renderRiskMatchedStocks();
         });
       });
       // 코스톨라니의 달걀 단계 클릭
