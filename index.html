@@ -91,7 +91,7 @@
 <body class="min-h-screen antialiased selection:bg-red-500/30 selection:text-white">
   <!-- Header -->
   <header class="sticky top-0 z-40 border-b border-desk-border bg-[#0a0f1c]/95 backdrop-blur-md">
-    <div class="mx-auto max-w-[1720px] px-2.5 sm:px-4 py-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div class="w-full px-2 sm:px-3 py-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="h-9 w-9 shrink-0 rounded-xl bg-gradient-to-br from-red-500 to-rose-700 flex items-center justify-center shadow-lg shadow-red-900/40">
@@ -144,7 +144,7 @@
     </div>
   </header>
 
-  <main class="mx-auto max-w-[1720px] px-2.5 sm:px-4 py-5 sm:py-6">
+  <main class="w-full px-2 sm:px-3 py-5 sm:py-6">
     <!-- TAB -1: FINAL RECOMMENDED STOCKS (CORE RESULT) -->
     <section id="tab-picks" class="space-y-4">
       <div class="rounded-2xl border border-amber-500/40 bg-gradient-to-br from-slate-900 via-desk-card to-red-950/30 p-4 sm:p-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -576,11 +576,11 @@
               <thead class="sticky top-0 z-10 bg-slate-950">
                 <tr class="border-b border-desk-border text-[11px] uppercase text-desk-muted">
                   <th class="px-2.5 py-2.5 text-center w-10">순위</th>
-                  <th class="px-2.5 py-2.5 min-w-[130px]">종목명 / 코드</th>
+                  <th class="px-2 py-2.5 min-w-[115px]">종목명 / 코드</th>
                   <th class="px-2.5 py-2.5 text-right whitespace-nowrap">현재가</th>
                   <th class="px-2.5 py-2.5 text-right whitespace-nowrap">등락률</th>
                   <th class="px-2.5 py-2.5 text-right whitespace-nowrap hidden xl:table-cell">거래대금(억)</th>
-                  <th class="px-2.5 py-2.5 min-w-[170px]">최신 뉴스 · 이슈</th>
+                  <th class="px-2 py-2.5 min-w-[140px]">최신 뉴스 · 이슈</th>
                   <th class="px-2.5 py-2.5 text-center whitespace-nowrap">구분</th>
                   <th class="px-2.5 py-2.5 text-right whitespace-nowrap">작업</th>
                 </tr>
@@ -597,7 +597,7 @@
         </div>
 
         <!-- Right: Compact Vertical Collapsible Market News Sidebar (Always stays on the right!) -->
-        <div id="mktNewsPanel" class="w-full lg:w-[340px] xl:w-[380px] shrink-0 rounded-2xl border border-desk-border bg-desk-card p-3 transition-all">
+        <div id="mktNewsPanel" class="w-full lg:w-[300px] xl:w-[320px] shrink-0 rounded-2xl border border-desk-border bg-desk-card p-3 transition-all">
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
               <h3 class="text-sm font-bold text-white flex items-center gap-1.5 truncate">
@@ -4512,8 +4512,8 @@
         const newsList = Array.isArray(row.news) ? row.news : [];
         const newsHtml = newsList.length > 0
           ? newsList.slice(0, 2).map(n => n.url
-              ? `<a href="${escapeHtml(n.url)}" target="_blank" rel="noopener noreferrer" class="block text-[11px] leading-snug text-slate-200 hover:text-amber-300 truncate max-w-[300px]" title="${escapeHtml(n.title)}">· ${escapeHtml(n.title)}</a>`
-              : `<span class="block text-[11px] leading-snug text-slate-300 truncate max-w-[300px]">· ${escapeHtml(n.title)}</span>`
+              ? `<a href="${escapeHtml(n.url)}" target="_blank" rel="noopener noreferrer" class="block text-[11px] leading-snug text-slate-200 hover:text-amber-300 truncate max-w-[220px]" title="${escapeHtml(n.title)}">· ${escapeHtml(n.title)}</a>`
+              : `<span class="block text-[11px] leading-snug text-slate-300 truncate max-w-[220px]">· ${escapeHtml(n.title)}</span>`
             ).join('')
           : '<span class="text-[11px] text-slate-500">최신 뉴스 없음</span>';
         const lawBadge = inLaws
@@ -5517,8 +5517,8 @@
         if (statusEl) statusEl.classList.toggle('hidden', mktNewsCollapsed);
         if (btn) btn.textContent = mktNewsCollapsed ? '펼치기' : '접기';
         if (rightCol) {
-          rightCol.classList.toggle('lg:w-[340px]', !mktNewsCollapsed);
-          rightCol.classList.toggle('xl:w-[380px]', !mktNewsCollapsed);
+          rightCol.classList.toggle('lg:w-[300px]', !mktNewsCollapsed);
+          rightCol.classList.toggle('xl:w-[320px]', !mktNewsCollapsed);
           rightCol.classList.toggle('lg:w-[155px]', mktNewsCollapsed);
         }
       });
